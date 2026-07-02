@@ -94,6 +94,33 @@ body::before {
   transform: rotate(45deg);
 }
 
+/* Language toggle (ES/EN) */
+.lang-toggle {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: var(--text);
+  cursor: pointer;
+  padding: 5px 9px;
+  transition: all 0.2s;
+  line-height: 1;
+  white-space: nowrap;
+}
+.lang-toggle:hover {
+  background: rgba(255,255,255,0.08);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.auth-lang-toggle {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 5;
+}
+
 .logo-icon { font-size: 32px; filter: drop-shadow(0 0 8px var(--accent-glow)); }
 .logo-icon-img { height: 42px; width: auto; display: block; filter: drop-shadow(0 0 10px var(--accent-glow)); }
 

@@ -1,7 +1,7 @@
 // ===== IRON EMPIRE - GAME ENGINE =====
 
 let game = {
-  gymName: 'My Gym',
+  gymName: L('Mi Gimnasio', 'My Gym'),
   money: 0,
   totalMoneyEarned: 0,
   members: 0,
@@ -76,7 +76,7 @@ let game = {
   // Champion
   champion: {
     recruited: false,
-    name: 'Champion',
+    name: L('Campeón', 'Champion'),
     stats: { fuerza: 1, resistencia: 1, velocidad: 1, tecnica: 1, stamina: 1, mentalidad: 1 },
     level: 1,
     xp: 0,
@@ -234,7 +234,7 @@ function migrateBranchesToPassive() {
     var eqLevels = 0;
     if (b.equipment) Object.keys(b.equipment).forEach(function(k) { eqLevels += (b.equipment[k] && b.equipment[k].level) || 0; });
     var lvl = Math.max(1, Math.min(10, Math.round(eqLevels / 5)));
-    newBranches[id] = { id: id, neighborhoodId: b.neighborhoodId, name: b.gymName || 'Branch', level: lvl, openedAt: 0 };
+    newBranches[id] = { id: id, neighborhoodId: b.neighborhoodId, name: b.gymName || L('Sucursal', 'Branch'), level: lvl, openedAt: 0 };
   });
   game.branches = newBranches;
   delete game.activeBranch;
@@ -402,7 +402,7 @@ function trainStaff(id, copyIdx) {
     }
   });
   if (trainingCount >= 2) {
-    showToast('❌', '2 training sessions are already in progress!');
+    showToast('❌', L('¡Ya hay 2 entrenamientos en curso!', '2 training sessions are already in progress!'));
     return;
   }
 
@@ -417,13 +417,13 @@ function trainStaff(id, copyIdx) {
   }
 
   if (level >= STAFF_MAX_LEVEL) {
-    showToast('❌', 'Max level reached!');
+    showToast('❌', L('¡Nivel máximo alcanzado!', 'Max level reached!'));
     return;
   }
 
   var cost = getTrainingCost(s, level);
   if (game.money < cost) {
-    showToast('❌', 'Not enough cash!');
+    showToast('❌', L('¡No tenés suficiente plata!', 'Not enough cash!'));
     return;
   }
 
@@ -431,8 +431,8 @@ function trainStaff(id, copyIdx) {
   var duration = Math.ceil(getTrainingDuration(level + 1) * getSkillEffect('trainingSpeedMult'));
   target.trainingUntil = Date.now() + duration * 1000;
 
-  addLog('📚 <span class="highlight">' + s.name + '</span> started training to LVL ' + (level + 1) + ' (' + Math.floor(duration / 60) + ' min)');
-  showToast('📚', s.name + ' training → LVL ' + (level + 1));
+  addLog('📚 <span class="highlight">' + s.name + L('</span> empezó entrenamiento a LVL ', '</span> started training to LVL ') + (level + 1) + ' (' + Math.floor(duration / 60) + ' min)');
+  showToast('📚', s.name + L(' entrenando → LVL ', ' training → LVL ') + (level + 1));
   renderStaff();
   saveGame();
 }
@@ -450,14 +450,14 @@ function hireExtraStaff(id) {
 
   var cost = getStaffCost(s, copyIdx);
   if (game.money < cost) {
-    showToast('❌', 'Not enough cash!');
+    showToast('❌', L('¡No tenés suficiente plata!', 'Not enough cash!'));
     return;
   }
 
   game.money -= cost;
   state.extras.push({ level: 1, trainingUntil: 0 });
-  addLog('🤝 You hired another <span class="highlight">' + s.name + '</span> (#' + (copyIdx + 1) + ')');
-  showToast(s.icon, 'New ' + s.name + ' #' + (copyIdx + 1) + '!');
+  addLog(L('🤝 Contrataste otro <span class="highlight">', '🤝 You hired another <span class="highlight">') + s.name + '</span> (#' + (copyIdx + 1) + ')');
+  showToast(s.icon, L('¡Nuevo ', 'New ') + s.name + ' #' + (copyIdx + 1) + '!');
   renderStaff();
   renderGymScene();
   updateUI();
@@ -475,7 +475,7 @@ function checkTrainingCompletion() {
       var xpGain = 25 * state.level;
       addXp(xpGain);
       game.dailyTracking.xpEarned += xpGain;
-      addLog('🎓 <span class="highlight">' + s.name + '</span> leveled up to LVL ' + state.level + '!', 'important');
+      addLog('🎓 <span class="highlight">' + s.name + L('</span> subió a LVL ', '</span> leveled up to LVL ') + state.level + '!', 'important');
       showToast('🎓', s.name + ' → LVL ' + state.level + '!');
       renderStaff();
     }
@@ -488,7 +488,7 @@ function checkTrainingCompletion() {
           var xpGain = 25 * ex.level;
           addXp(xpGain);
           game.dailyTracking.xpEarned += xpGain;
-          addLog('🎓 <span class="highlight">' + s.name + ' #' + (i + 2) + '</span> leveled up to LVL ' + ex.level + '!');
+          addLog('🎓 <span class="highlight">' + s.name + ' #' + (i + 2) + L('</span> subió a LVL ', '</span> leveled up to LVL ') + ex.level + '!');
           showToast('🎓', s.name + ' #' + (i + 2) + ' → LVL ' + ex.level + '!');
           renderStaff();
         }
@@ -536,7 +536,7 @@ function normalizeEquipmentData() {
 function normalizeChampionData() {
   if (!game.champion) game.champion = {};
   if (game.champion.recruited === undefined) game.champion.recruited = false;
-  if (!game.champion.name) game.champion.name = 'Champion';
+  if (!game.champion.name) game.champion.name = L('Campeón', 'Champion');
   if (!game.champion.stats) game.champion.stats = {};
   // Init all 6 stats with defaults
   CHAMPION_STATS.forEach(function(s) {
@@ -624,8 +624,8 @@ function buyTheme(themeId) {
   game.decoration.unlockedThemes.push(themeId);
   game.decoration.theme = themeId;
   applyTheme();
-  addLog('🎨 You unlocked the <span class="highlight">' + theme.name + '</span> theme!');
-  showToast(theme.icon, theme.name + ' theme unlocked!');
+  addLog(L('🎨 Desbloqueaste el tema <span class="highlight">', '🎨 You unlocked the <span class="highlight">') + theme.name + L('</span>!', '</span> theme!'));
+  showToast(theme.icon, L('Tema ', '') + theme.name + L(' desbloqueado!', ' theme unlocked!'));
   renderDecorationPanel();
   updateUI();
   checkAchievements();
@@ -658,8 +658,8 @@ function buyDecoration(itemId) {
   if (game.money < item.cost || game.level < item.reqLevel) return;
   game.money -= item.cost;
   game.decoration.items[itemId] = true;
-  addLog('🎨 You bought <span class="highlight">' + item.name + '</span> ' + item.icon);
-  showToast(item.icon, item.name + ' added to your gym!');
+  addLog(L('🎨 Compraste <span class="highlight">', '🎨 You bought <span class="highlight">') + item.name + '</span> ' + item.icon);
+  showToast(item.icon, item.name + L(' agregado al gym!', ' added to your gym!'));
   renderDecorationPanel();
   renderGymScene();
   updateUI();
@@ -714,13 +714,13 @@ function repairEquipment(id) {
   });
   var maxRepairs = (game.staff.manager?.hired && !isStaffTraining('manager', 0) && !isStaffSick('manager', 0)) ? 2 : 1;
   if (repairingCount >= maxRepairs) {
-    showToast('❌', repairingCount + ' machine(s) are already under repair!');
+    showToast('❌', L('¡Ya hay ', '') + repairingCount + L(' equipo(s) en reparación!', ' machine(s) are already under repair!'));
     return;
   }
 
   var cost = getRepairCost(eq, state.level);
   if (game.money < cost) {
-    showToast('❌', 'Not enough cash!');
+    showToast('❌', L('¡No tenés suficiente plata!', 'Not enough cash!'));
     return;
   }
 
@@ -728,8 +728,8 @@ function repairEquipment(id) {
   var duration = Math.ceil(getRepairDuration(state.level) * getSkillEffect('repairSpeedMult'));
   state.brokenUntil = Date.now() + duration * 1000;
 
-  addLog('🔧 Repairing <span class="highlight">' + eq.name + '</span> (' + Math.floor(duration / 60) + ' min ' + (duration % 60) + 's)');
-  showToast('🔧', 'Repairing ' + eq.name + '...');
+  addLog(L('🔧 Reparando <span class="highlight">', '🔧 Repairing <span class="highlight">') + eq.name + '</span> (' + Math.floor(duration / 60) + ' min ' + (duration % 60) + 's)');
+  showToast('🔧', L('Reparando ', 'Repairing ') + eq.name + '...');
   renderEquipment();
   saveGame();
 }
@@ -769,8 +769,8 @@ function checkEquipmentBreakdown() {
       state.brokenUntil = -1; // broken, waiting for repair
       game.stats.equipBreakdowns++;
       var repairCost = getRepairCost(eq, state.level);
-      addLog('⚠️ <span class="highlight">' + eq.name + '</span> broke down! Repair: ' + fmtMoney(repairCost), 'critical');
-      showToast('⚠️', eq.name + ' broke down!');
+      addLog('⚠️ <span class="highlight">' + eq.name + L('</span> se rompió! Reparación: ', '</span> broke down! Repair: ') + fmtMoney(repairCost), 'critical');
+      showToast('⚠️', L('¡', '') + eq.name + L(' se rompió!', ' broke down!'));
       renderEquipment();
     }
   });
@@ -783,8 +783,8 @@ function checkRepairCompletion() {
     if (state.brokenUntil > 0 && Date.now() >= state.brokenUntil) {
       state.brokenUntil = 0;
       game.stats.equipRepaired++;
-      addLog('✅ <span class="highlight">' + eq.name + '</span> repaired and back in service!', 'important');
-      showToast('✅', eq.name + ' repaired!');
+      addLog('✅ <span class="highlight">' + eq.name + L('</span> reparado y funcionando!', '</span> repaired and back in service!'), 'important');
+      showToast('✅', eq.name + L(' reparado!', ' repaired!'));
       renderEquipment();
       updateUI();
     }
@@ -838,8 +838,8 @@ function checkConstructionCompletion() {
     if (state.upgradingUntil > 0 && Date.now() >= state.upgradingUntil) {
       state.upgradingUntil = 0;
       state.level++;
-      addLog('🏗️ <span class="highlight">' + eq.name + '</span> upgraded to level ' + state.level + '!', 'important');
-      showToast('⬆️', eq.name + ' — Level ' + state.level + '!');
+      addLog('🏗️ <span class="highlight">' + eq.name + L('</span> mejorado a nivel ', '</span> upgraded to level ') + state.level + '!', 'important');
+      showToast('⬆️', eq.name + L(' — Nivel ', ' — Level ') + state.level + '!');
       updateMembers();
       renderEquipment();
       renderGymScene();
@@ -855,9 +855,9 @@ function checkConstructionCompletion() {
         var zone = GYM_ZONES.find(function(z) { return z.id === zId; });
         if (zone) {
           game.stats.zonesUnlocked++;
-          addLog('🏗️ Construction complete: <span class="highlight">' + zone.name + '</span>! ' + zone.icon, 'important');
-          showToast(zone.icon, zone.name + ' is ready!');
-          floatNumber('+' + zone.capacityBonus + ' capacity', 'var(--accent)');
+          addLog(L('🏗️ ¡Construcción terminada: <span class="highlight">', '🏗️ Construction complete: <span class="highlight">') + zone.name + '</span>! ' + zone.icon, 'important');
+          showToast(zone.icon, L('¡', '') + zone.name + L(' lista!', ' is ready!'));
+          floatNumber('+' + zone.capacityBonus + L(' capacidad', ' capacity'), 'var(--accent)');
         }
         updateMembers();
         renderAll();
@@ -907,8 +907,8 @@ function checkSkillResearchCompletion() {
     game.dailyTracking.xpEarned += xpGain;
 
     if (skillInfo) {
-      addLog('🔬 Research complete: <span class="highlight">' + skillInfo.name + '</span> (' + SKILL_TREE[branchKey].name + ')', 'important');
-      showToast(skillInfo.icon, 'Upgrade ready: ' + skillInfo.name + '!');
+      addLog(L('🔬 Investigación completa: <span class="highlight">', '🔬 Research complete: <span class="highlight">') + skillInfo.name + '</span> (' + SKILL_TREE[branchKey].name + ')', 'important');
+      showToast(skillInfo.icon, L('¡Mejora lista: ', 'Upgrade ready: ') + skillInfo.name + '!');
     }
 
     updateMembers();
@@ -949,15 +949,15 @@ function healStaff(id, copyIdx) {
   var lvl = target.level || 1;
   var cost = getHealCost(s, lvl);
   if (game.money < cost) {
-    showToast('❌', 'Not enough cash!');
+    showToast('❌', L('¡No tenés suficiente plata!', 'Not enough cash!'));
     return;
   }
 
   game.money -= cost;
   target.sickUntil = 0;
   game.stats.staffHealed++;
-  addLog('💊 <span class="highlight">' + s.name + '</span> recovered with medical treatment.');
-  showToast('💊', s.name + ' healed!');
+  addLog('💊 <span class="highlight">' + s.name + L('</span> se recuperó con tratamiento médico.', '</span> recovered with medical treatment.'));
+  showToast('💊', s.name + L(' curado!', ' healed!'));
   renderStaff();
   updateUI();
   saveGame();
@@ -995,8 +995,8 @@ function checkStaffIllness() {
         state.sickUntil = Date.now() + sickDuration * 1000;
         game.stats.staffIllnesses++;
         var healCost = getHealCost(s, state.level || 1);
-        addLog('🤒 <span class="highlight">' + s.name + '</span> got sick! Heal: ' + fmtMoney(healCost), 'critical');
-        showToast('🤒', s.name + ' got sick!');
+        addLog('🤒 <span class="highlight">' + s.name + L('</span> se enfermó! Curar: ', '</span> got sick! Heal: ') + fmtMoney(healCost), 'critical');
+        showToast('🤒', s.name + L(' se enfermó!', ' got sick!'));
         renderStaff();
       }
     }
@@ -1009,8 +1009,8 @@ function checkStaffIllness() {
             var sickDuration = 180 + Math.floor(Math.random() * 300);
             ex.sickUntil = Date.now() + sickDuration * 1000;
             game.stats.staffIllnesses++;
-            addLog('🤒 <span class="highlight">' + s.name + ' #' + (i + 2) + '</span> got sick!');
-            showToast('🤒', s.name + ' #' + (i + 2) + ' got sick!');
+            addLog('🤒 <span class="highlight">' + s.name + ' #' + (i + 2) + L('</span> se enfermó!', '</span> got sick!'));
+            showToast('🤒', s.name + ' #' + (i + 2) + L(' se enfermó!', ' got sick!'));
             renderStaff();
           }
         }
@@ -1213,13 +1213,13 @@ function buyFameBoost(id) {
   var b = FAME_SHOP.boosts.find(function(x) { return x.id === id; });
   if (!b) return;
   var now = Date.now();
-  if (game.fameBoosts[id] && now < game.fameBoosts[id]) { showToast('⏳', b.name + ' is already active!'); return; }
+  if (game.fameBoosts[id] && now < game.fameBoosts[id]) { showToast('⏳', L('¡', '') + b.name + L(' ya está activo!', ' is already active!')); return; }
   var cost = getFameBoostCost(b);
-  if (game.reputation < cost) { showToast('❌', 'Not enough reputation!'); return; }
+  if (game.reputation < cost) { showToast('❌', L('¡Te falta reputación!', 'Not enough reputation!')); return; }
   spendReputation(cost);
   game.fameBoosts[id] = now + b.duration * 1000;
-  addLog('🌟 You activated <span class="highlight">' + b.name + '</span> (' + fmtTime(b.duration) + ') — cost ' + fmt(cost) + ' fame.', 'important');
-  showToast(b.icon, b.name + ' activated!');
+  addLog(L('🌟 Activaste <span class="highlight">', '🌟 You activated <span class="highlight">') + b.name + '</span> (' + fmtTime(b.duration) + L(') — costó ', ') — cost ') + fmt(cost) + L(' de fama.', ' fame.'), 'important');
+  showToast(b.icon, L('¡', '') + b.name + L(' activado!', ' activated!'));
   updateUI(); renderFameShop(); saveGame();
 }
 
@@ -1227,27 +1227,27 @@ function buyFamePerk(id) {
   var p = FAME_SHOP.perks.find(function(x) { return x.id === id; });
   if (!p) return;
   var lvl = getFamePerkLevel(id);
-  if (lvl >= p.maxLevel) { showToast('✅', p.name + ' is maxed out!'); return; }
+  if (lvl >= p.maxLevel) { showToast('✅', L('¡', '') + p.name + L(' al máximo!', ' is maxed out!')); return; }
   var cost = getFamePerkCost(p);
-  if (game.reputation < cost) { showToast('❌', 'Not enough reputation!'); return; }
+  if (game.reputation < cost) { showToast('❌', L('¡Te falta reputación!', 'Not enough reputation!')); return; }
   spendReputation(cost);
   game.famePerks[id] = lvl + 1;
-  addLog('🌟 You upgraded <span class="highlight">' + p.name + '</span> to level ' + (lvl + 1) + ' — cost ' + fmt(cost) + ' fame.', 'important');
-  showToast(p.icon, p.name + ' Lv' + (lvl + 1) + '!');
+  addLog(L('🌟 Mejoraste <span class="highlight">', '🌟 You upgraded <span class="highlight">') + p.name + L('</span> a nivel ', '</span> to level ') + (lvl + 1) + L(' — costó ', ' — cost ') + fmt(cost) + L(' de fama.', ' fame.'), 'important');
+  showToast(p.icon, L('¡', '') + p.name + L(' Nv', ' Lv') + (lvl + 1) + '!');
   updateUI(); renderFameShop(); saveGame();
 }
 
 function buyFameUnlock(id) {
   var u = FAME_SHOP.unlocks.find(function(x) { return x.id === id; });
   if (!u) return;
-  if (game.fameUnlocks[id]) { showToast('✅', 'You already have it!'); return; }
-  if (getReputationLifetime() < u.reqLifetime) { showToast('🔒', 'Requires ' + fmt(u.reqLifetime) + ' accumulated fame.'); return; }
+  if (game.fameUnlocks[id]) { showToast('✅', L('¡Ya lo tenés!', 'You already have it!')); return; }
+  if (getReputationLifetime() < u.reqLifetime) { showToast('🔒', L('Necesitás ', 'Requires ') + fmt(u.reqLifetime) + L(' de fama acumulada.', ' accumulated fame.')); return; }
   var cost = getFameUnlockCost(u);
-  if (game.reputation < cost) { showToast('❌', 'Not enough reputation!'); return; }
+  if (game.reputation < cost) { showToast('❌', L('¡Te falta reputación!', 'Not enough reputation!')); return; }
   spendReputation(cost);
   game.fameUnlocks[id] = true;
-  addLog('👑 You unlocked <span class="highlight">' + u.name + '</span> — cost ' + fmt(cost) + ' fame.', 'important');
-  showToast(u.icon, u.name + ' unlocked!');
+  addLog(L('👑 Desbloqueaste <span class="highlight">', '👑 You unlocked <span class="highlight">') + u.name + L('</span> — costó ', '</span> — cost ') + fmt(cost) + L(' de fama.', ' fame.'), 'important');
+  showToast(u.icon, L('¡', '') + u.name + L(' desbloqueado!', ' unlocked!'));
   updateUI(); renderFameShop(); saveGame();
 }
 
@@ -1288,14 +1288,14 @@ function buySupplement(id) {
 
   var state = game.supplements[id];
   if (state && state.activeUntil && Date.now() < state.activeUntil) {
-    showToast('❌', "It's already active!");
+    showToast('❌', L('¡Ya está activo!', "It's already active!"));
     return;
   }
 
   var cost = getSupplementCost(sup);
 
   if (game.money < cost) {
-    showToast('❌', 'Not enough cash!');
+    showToast('❌', L('¡No tenés suficiente plata!', 'Not enough cash!'));
     return;
   }
 
@@ -1321,8 +1321,8 @@ function buySupplement(id) {
 
   updateMembers();
 
-  addLog('🧃 Supplement <span class="highlight">' + sup.name + '</span> activated! Duration: ' + fmtTime(sup.duration));
-  showToast(sup.icon, sup.name + ' activated!');
+  addLog(L('🧃 Suplemento <span class="highlight">', '🧃 Supplement <span class="highlight">') + sup.name + L('</span> activado! Duración: ', '</span> activated! Duration: ') + fmtTime(sup.duration));
+  showToast(sup.icon, L('¡', '') + sup.name + L(' activado!', ' activated!'));
 
   renderSupplements();
   updateUI();
@@ -1410,14 +1410,14 @@ function launchRivalPromo(id) {
   var state = game.rivals[id];
   if (state && state.defeated) return;
   if (state && state.promoUntil && Date.now() < state.promoUntil) {
-    showToast('❌', 'You already have an active promo against this rival!');
+    showToast('❌', L('¡Ya tenés una promo activa contra este rival!', 'You already have an active promo against this rival!'));
     return;
   }
 
   var cost = getRivalPromoCost(rival);
 
   if (game.money < cost) {
-    showToast('❌', 'Not enough cash!');
+    showToast('❌', L('¡No tenés suficiente plata!', 'Not enough cash!'));
     return;
   }
 
@@ -1431,8 +1431,8 @@ function launchRivalPromo(id) {
 
   updateMembers();
 
-  addLog('🏪 Promo against <span class="highlight">' + rival.name + '</span>! Neutralized for ' + fmtTime(rival.promoDuration));
-  showToast('📣', 'Promo against ' + rival.name + '!');
+  addLog(L('🏪 Promoción contra <span class="highlight">', '🏪 Promo against <span class="highlight">') + rival.name + L('</span>! Neutralizado por ', '</span>! Neutralized for ') + fmtTime(rival.promoDuration));
+  showToast('📣', L('¡Promo contra ', 'Promo against ') + rival.name + '!');
 
   renderRivals();
   updateUI();
@@ -1451,11 +1451,11 @@ function defeatRival(id) {
   var cost = getRivalDefeatCost(rival);
 
   if (game.money < cost) {
-    showToast('❌', 'Not enough cash!');
+    showToast('❌', L('¡No tenés suficiente plata!', 'Not enough cash!'));
     return;
   }
 
-  if (!confirm('Defeat ' + rival.name + ' for ' + fmtMoney(cost) + '? Permanent bonus on victory.')) return;
+  if (!confirm(L('¿Superar a ', 'Defeat ') + rival.name + L(' por ', ' for ') + fmtMoney(cost) + L('? Bonus permanente al derrotarlo.', '? Permanent bonus on victory.'))) return;
 
   game.money -= cost;
   if (!game.rivals[id]) game.rivals[id] = {};
@@ -1469,12 +1469,12 @@ function defeatRival(id) {
 
   var bonusParts = [];
   if (rival.defeatBonus.income) bonusParts.push('+' + rival.defeatBonus.income + ' income/s');
-  if (rival.defeatBonus.capacity) bonusParts.push('+' + rival.defeatBonus.capacity + ' capacity');
+  if (rival.defeatBonus.capacity) bonusParts.push('+' + rival.defeatBonus.capacity + L(' capacidad', ' capacity'));
 
   updateMembers();
 
-  addLog('🏆 You defeated <span class="highlight">' + rival.name + '</span>! Bonus: ' + bonusParts.join(', '));
-  showToast('🏆', rival.name + ' defeated!');
+  addLog(L('🏆 ¡Superaste a <span class="highlight">', '🏆 You defeated <span class="highlight">') + rival.name + '</span>! Bonus: ' + bonusParts.join(', '));
+  showToast('🏆', L('¡', '') + rival.name + L(' superado!', ' defeated!'));
 
   renderRivals();
   updateUI();
@@ -1572,19 +1572,19 @@ function getCampaignCostsPerSecond() {
 
 function buyProperty() {
   if (game.ownProperty) {
-    showToast('❌', 'You already own the property!');
+    showToast('❌', L('¡Ya sos dueño del local!', 'You already own the property!'));
     return;
   }
   if (game.level < OPERATING_COSTS.propertyReqLevel) return;
   if (game.money < OPERATING_COSTS.propertyPrice) {
-    showToast('❌', 'Not enough cash!');
+    showToast('❌', L('¡No tenés suficiente plata!', 'Not enough cash!'));
     return;
   }
-  if (!confirm('Buy the property for ' + fmtMoney(OPERATING_COSTS.propertyPrice) + '? You stop paying rent.')) return;
+  if (!confirm(L('¿Comprar el local por ', 'Buy the property for ') + fmtMoney(OPERATING_COSTS.propertyPrice) + L('? No pagás más alquiler.', '? You stop paying rent.'))) return;
   game.money -= OPERATING_COSTS.propertyPrice;
   game.ownProperty = true;
-  addLog('🏠 You bought the property! No more rent.');
-  showToast('🏠', 'You own the property! No more rent.');
+  addLog(L('🏠 ¡Compraste el local! No pagás más alquiler.', '🏠 You bought the property! No more rent.'));
+  showToast('🏠', L('¡Local propio! Sin más alquiler.', 'You own the property! No more rent.'));
   addXp(200);
   game.dailyTracking.xpEarned += 200;
   renderExpansion();
@@ -1637,10 +1637,10 @@ function fmtEventDeltas(d, special) {
   if (d.money) parts.push((d.money > 0 ? '+' : '-') + fmtMoney(Math.abs(d.money)));
   if (d.rep) parts.push((d.rep > 0 ? '+' : '') + d.rep + ' rep');
   if (d.xp) parts.push('+' + d.xp + ' XP');
-  if (d.members) parts.push((d.members > 0 ? '+' : '') + d.members + ' members');
-  if (special === 'curestaff') parts.push('staff recovered');
-  if (special === 'randomsupp') parts.push('free supplement');
-  return parts.length ? parts.join(' · ') : 'Nothing';
+  if (d.members) parts.push((d.members > 0 ? '+' : '') + d.members + L(' miembros', ' members'));
+  if (special === 'curestaff') parts.push(L('staff recuperado', 'staff recovered'));
+  if (special === 'randomsupp') parts.push(L('suplemento gratis', 'free supplement'));
+  return parts.length ? parts.join(' · ') : L('Nada', 'Nothing');
 }
 
 function getMaxMembers() {
@@ -1723,15 +1723,29 @@ function getMembersAttracted() {
 // ===== GYM TIER =====
 function getGymTier() {
   const m = game.totalMoneyEarned;
-  if (m >= 10000000) return '🏛️ Fitness Empire';
-  if (m >= 5000000) return '🏛️ Elite Mega Gym';
-  if (m >= 1000000) return '🏢 Premium Chain';
-  if (m >= 500000) return '💎 VIP Gym';
-  if (m >= 100000) return '🏋️ Pro Gym';
-  if (m >= 50000) return '💪 Established Gym';
-  if (m >= 10000) return '🔨 Growing Gym';
-  if (m >= 1000) return '🌱 Rookie Gym';
+  if (m >= 10000000) return L('🏛️ Imperio del Fitness', '🏛️ Fitness Empire');
+  if (m >= 5000000) return L('🏛️ Mega Gym de Elite', '🏛️ Elite Mega Gym');
+  if (m >= 1000000) return L('🏢 Cadena Premium', '🏢 Premium Chain');
+  if (m >= 500000) return L('💎 Gym VIP', '💎 VIP Gym');
+  if (m >= 100000) return L('🏋️ Gym Profesional', '🏋️ Pro Gym');
+  if (m >= 50000) return L('💪 Gym Establecido', '💪 Established Gym');
+  if (m >= 10000) return L('🔨 Gym en Crecimiento', '🔨 Growing Gym');
+  if (m >= 1000) return L('🌱 Gym Principiante', '🌱 Rookie Gym');
   return '🏠 Garage Gym';
+}
+
+// Language-independent tier key (for CSS classes / logic that must not depend on the display language).
+function getGymTierKey() {
+  const m = game.totalMoneyEarned;
+  if (m >= 10000000) return 'imperio';
+  if (m >= 5000000) return 'elite';
+  if (m >= 1000000) return 'premium';   // premium chain
+  if (m >= 500000) return 'premium';    // vip gym (same scene class as premium)
+  if (m >= 100000) return 'comercial';  // pro gym
+  if (m >= 50000) return 'comercial';   // established gym
+  if (m >= 10000) return 'barrio';      // growing gym
+  if (m >= 1000) return 'barrio';       // rookie gym
+  return 'garage';
 }
 
 // ===== LOGGING =====
@@ -1787,13 +1801,13 @@ function buyEquipment(id) {
 
   // Can't upgrade if already upgrading
   if (isEquipmentUpgrading(id)) {
-    showToast('❌', "It's already being upgraded!");
+    showToast('❌', L('¡Ya se está mejorando!', "It's already being upgraded!"));
     return;
   }
 
   // Equipment level cannot exceed player level
   if (state.level >= game.level) {
-    showToast('❌', "Equipment can't exceed your level (" + game.level + ')');
+    showToast('❌', L('El equipo no puede superar tu nivel (', "Equipment can't exceed your level (") + game.level + ')');
     return;
   }
 
@@ -1804,7 +1818,7 @@ function buyEquipment(id) {
     var activeUpgrades = getActiveEquipUpgrades();
     var maxUpgrades = getMaxConcurrentUpgrades();
     if (activeUpgrades >= maxUpgrades) {
-      showToast('❌', activeUpgrades + ' upgrade(s) already in progress! Max: ' + maxUpgrades);
+      showToast('❌', L('¡Ya hay ', '') + activeUpgrades + L(' mejora(s) en curso! Máx: ', ' upgrade(s) already in progress! Max: ') + maxUpgrades);
       return;
     }
   }
@@ -1824,16 +1838,16 @@ function buyEquipment(id) {
   if (isNew) {
     // First purchase is instant
     game.equipment[id].level = 1;
-    addLog('🛒 You bought <span class="highlight">' + eq.name + '</span> ' + eq.icon);
-    showToast(eq.icon, 'New equipment: ' + eq.name + '!');
+    addLog(L('🛒 Compraste <span class="highlight">', '🛒 You bought <span class="highlight">') + eq.name + '</span> ' + eq.icon);
+    showToast(eq.icon, L('¡Nuevo equipo: ', 'New equipment: ') + eq.name + '!');
     updateMembers();
   } else {
     // Upgrades take time
     var duration = getEquipUpgradeDuration(state.level) * getSkillEffect('equipUpgradeSpeedMult') * 1000;
     game.equipment[id].upgradingUntil = Date.now() + duration;
     var secs = Math.ceil(duration / 1000);
-    addLog('🏗️ Upgrading <span class="highlight">' + eq.name + '</span> to level ' + nextLevel + ' (' + fmtTime(secs) + ')');
-    showToast('🏗️', 'Upgrading ' + eq.name + '... ' + fmtTime(secs));
+    addLog(L('🏗️ Mejorando <span class="highlight">', '🏗️ Upgrading <span class="highlight">') + eq.name + L('</span> a nivel ', '</span> to level ') + nextLevel + ' (' + fmtTime(secs) + ')');
+    showToast('🏗️', L('Mejorando ', 'Upgrading ') + eq.name + '... ' + fmtTime(secs));
   }
 
   renderEquipment();
@@ -1855,8 +1869,8 @@ function hireStaff(id) {
   addXp(xpGain);
   game.dailyTracking.xpEarned += xpGain;
 
-  addLog('🤝 You hired <span class="highlight">' + s.name + '</span> (' + s.role + ')');
-  showToast(s.icon, s.name + ' joined the team!');
+  addLog(L('🤝 Contrataste a <span class="highlight">', '🤝 You hired <span class="highlight">') + s.name + '</span> (' + s.role + ')');
+  showToast(s.icon, L('¡', '') + s.name + L(' se unió al equipo!', ' joined the team!'));
 
   updateMembers();
   renderStaff();
@@ -1906,16 +1920,16 @@ function enterCompetition(id) {
     game.dailyTracking.moneyEarned += reward;
     game.dailyTracking.reputationGained += c.repReward;
     game.dailyTracking.xpEarned += c.xpReward;
-    addLog('🏆 VICTORY at <span class="highlight">' + c.name + '</span>! +<span class="money-log">' + fmtMoney(reward) + '</span> +' + c.repReward + '⭐', 'important');
-    showToast('🏆', 'Victory at ' + c.name + '!');
+    addLog(L('🏆 ¡VICTORIA en <span class="highlight">', '🏆 VICTORY at <span class="highlight">') + c.name + '</span>! +<span class="money-log">' + fmtMoney(reward) + '</span> +' + c.repReward + '⭐', 'important');
+    showToast('🏆', L('¡Victoria en ', 'Victory at ') + c.name + '!');
     floatNumber('+' + fmtMoney(reward));
   } else {
     const xpGain = Math.ceil(c.xpReward * 0.2 * (1 + (game.level - 1) * 0.15));
     addXp(xpGain);
     game.dailyTracking.xpEarned += xpGain;
     game.competitions[id].losses++;
-    addLog('😤 Loss at <span class="highlight">' + c.name + '</span>. Keep training...');
-    showToast('😤', 'Loss at ' + c.name + '...');
+    addLog(L('😤 Derrota en <span class="highlight">', '😤 Loss at <span class="highlight">') + c.name + L('</span>. A seguir entrenando...', '</span>. Keep training...'));
+    showToast('😤', L('Derrota en ', 'Loss at ') + c.name + '...');
   }
 
   renderChampion();
@@ -1947,8 +1961,8 @@ function checkLevelUp() {
     game.xp -= game.xpToNext;
     game.level++;
     game.xpToNext = Math.ceil(100 * Math.pow(1.40, game.level - 1));
-    addLog('🎉 You reached <span class="highlight">Level ' + game.level + '</span>!', 'critical');
-    showToast('🎉', 'Level ' + game.level + '!');
+    addLog(L('🎉 ¡Subiste al <span class="highlight">Nivel ', '🎉 You reached <span class="highlight">Level ') + game.level + '</span>!', 'critical');
+    showToast('🎉', L('¡Nivel ', 'Level ') + game.level + '!');
     leveled = true;
   }
   if (leveled) {
@@ -1968,9 +1982,9 @@ function checkLevelUp() {
 function getChampionFatiguePenalty() {
   var fatigue = game.champion ? (game.champion.fatigue || 0) : 0;
   if (fatigue < 50) return { mult: 1.0, chancePenalty: 0, label: null };
-  if (fatigue < 75) return { mult: 0.85, chancePenalty: 0.05, label: '😓 Tired: -15% rewards' };
-  if (fatigue < 90) return { mult: 0.70, chancePenalty: 0.10, label: '😰 Very tired: -30% rewards' };
-  return { mult: 0.50, chancePenalty: 0.20, label: '💀 Exhausted: -50% rewards' };
+  if (fatigue < 75) return { mult: 0.85, chancePenalty: 0.05, label: L('😓 Cansado: -15% recompensas', '😓 Tired: -15% rewards') };
+  if (fatigue < 90) return { mult: 0.70, chancePenalty: 0.10, label: L('😰 Muy cansado: -30% recompensas', '😰 Very tired: -30% rewards') };
+  return { mult: 0.50, chancePenalty: 0.20, label: L('💀 Agotado: -50% recompensas', '💀 Exhausted: -50% rewards') };
 }
 
 function getChampionTotalStats() {
@@ -2031,15 +2045,15 @@ function recruitChampion() {
   if (game.champion.recruited) return;
   if (game.level < CHAMPION_UNLOCK_LEVEL) return;
   if (game.money < CHAMPION_RECRUIT_COST) {
-    showToast('❌', 'Not enough cash!');
+    showToast('❌', L('¡No tenés suficiente plata!', 'Not enough cash!'));
     return;
   }
 
   game.money -= CHAMPION_RECRUIT_COST;
   game.champion.recruited = true;
 
-  addLog('🏅 You recruited your <span class="highlight">Champion</span>! Train them and lead them to glory.');
-  showToast('🏅', 'Champion recruited!');
+  addLog(L('🏅 ¡Reclutaste a tu <span class="highlight">Campeón</span>! Entrenalo y llevalo a la gloria.', '🏅 You recruited your <span class="highlight">Champion</span>! Train them and lead them to glory.'));
+  showToast('🏅', L('¡Campeón reclutado!', 'Champion recruited!'));
   renderChampion();
   updateUI();
   checkAchievements();
@@ -2049,25 +2063,25 @@ function recruitChampion() {
 function trainChampion(stat) {
   if (!game.champion.recruited) return;
   if (isChampionInjured()) {
-    showToast('🤕', 'Your champion is injured! Wait for them to recover.');
+    showToast('🤕', L('¡Tu campeón está lesionado! Esperá a que se recupere.', 'Your champion is injured! Wait for them to recover.'));
     return;
   }
   if (isChampionInCamp()) {
-    showToast('🏕️', 'Your champion is at training camp! They can\'t train right now.');
+    showToast('🏕️', L('¡El campeón está en concentración! No puede entrenar ahora.', 'Your champion is at training camp! They can\'t train right now.'));
     return;
   }
   if (game.champion.trainingUntil && Date.now() < game.champion.trainingUntil) {
-    showToast('❌', 'Your champion is already training!');
+    showToast('❌', L('¡Tu campeón ya está entrenando!', 'Your champion is already training!'));
     return;
   }
   if ((game.champion.fatigue || 0) >= CHAMPION_FATIGUE_THRESHOLD) {
-    showToast('😴', 'Your champion is exhausted! Let them rest before training.');
+    showToast('😴', L('¡Tu campeón está agotado! Dejalo descansar antes de entrenar.', 'Your champion is exhausted! Let them rest before training.'));
     return;
   }
 
   var cost = getChampionTrainingCost(stat);
   if (game.money < cost) {
-    showToast('❌', 'Not enough cash!');
+    showToast('❌', L('¡No tenés suficiente plata!', 'Not enough cash!'));
     return;
   }
 
@@ -2078,8 +2092,8 @@ function trainChampion(stat) {
   game.champion.trainingStat = stat;
   game.stats.championTrainings++;
 
-  addLog('🏅 Champion training <span class="highlight">' + CHAMPION_STAT_NAMES[stat] + '</span>...');
-  showToast('🏋️', 'Training ' + CHAMPION_STAT_NAMES[stat] + '...');
+  addLog(L('🏅 Campeón entrenando <span class="highlight">', '🏅 Champion training <span class="highlight">') + CHAMPION_STAT_NAMES[stat] + '</span>...');
+  showToast('🏋️', L('Entrenando ', 'Training ') + CHAMPION_STAT_NAMES[stat] + '...');
   renderChampion();
   updateUI();
   saveGame();
@@ -2091,7 +2105,7 @@ function checkChampionTraining() {
     var stat = game.champion.trainingStat;
     if (stat) {
       game.champion.stats[stat]++;
-      addLog('🏅 Champion improved <span class="highlight">' + CHAMPION_STAT_NAMES[stat] + '</span> to ' + game.champion.stats[stat] + '!');
+      addLog(L('🏅 ¡Campeón mejoró <span class="highlight">', '🏅 Champion improved <span class="highlight">') + CHAMPION_STAT_NAMES[stat] + L('</span> a ', '</span> to ') + game.champion.stats[stat] + '!');
       showToast('💪', CHAMPION_STAT_NAMES[stat] + ' → ' + game.champion.stats[stat]);
     }
     game.champion.trainingUntil = 0;
@@ -2105,15 +2119,15 @@ function checkChampionTraining() {
 function championCompete(compId) {
   if (!game.champion || !game.champion.recruited) return;
   if (isChampionInjured()) {
-    showToast('🤕', 'Your champion is injured! They can\'t compete until they recover.');
+    showToast('🤕', L('¡Tu campeón está lesionado! No puede competir hasta recuperarse.', 'Your champion is injured! They can\'t compete until they recover.'));
     return;
   }
   if (isChampionInCamp()) {
-    showToast('🏕️', 'Your champion is at training camp! They can\'t compete right now.');
+    showToast('🏕️', L('¡El campeón está en concentración! No puede competir ahora.', 'Your champion is at training camp! They can\'t compete right now.'));
     return;
   }
   if (game.champion.trainingUntil && Date.now() < game.champion.trainingUntil) {
-    showToast('⏳', 'Your champion is training, wait for it to finish!');
+    showToast('⏳', L('¡Tu campeón está entrenando, esperá que termine!', 'Your champion is training, wait for it to finish!'));
     return;
   }
 
@@ -2125,7 +2139,7 @@ function championCompete(compId) {
   var state = game.competitions[compId];
   if (Date.now() < state.cooldownUntil) return;
   if ((game.champion.fatigue || 0) >= CHAMPION_FATIGUE_THRESHOLD) {
-    showToast('😴', 'Your champion is exhausted! They can\'t compete until they rest.');
+    showToast('😴', L('¡Tu campeón está agotado! No puede competir hasta descansar.', 'Your champion is exhausted! They can\'t compete until they rest.'));
     return;
   }
 
@@ -2181,8 +2195,8 @@ function championCompete(compId) {
     game.dailyTracking.xpEarned += xpGain;
 
     var penaltyNote = fatiguePenalty.label ? ' <span style="color:var(--accent);font-size:11px;">(' + fatiguePenalty.label + ')</span>' : '';
-    addLog('🏅 VICTORY at <span class="highlight">' + c.name + '</span>! +<span class="money-log">' + fmtMoney(reward) + '</span> +' + repGain + '⭐' + penaltyNote, 'important');
-    showToast('🏅', 'Victory at ' + c.name + '!');
+    addLog(L('🏅 ¡VICTORIA en <span class="highlight">', '🏅 VICTORY at <span class="highlight">') + c.name + '</span>! +<span class="money-log">' + fmtMoney(reward) + '</span> +' + repGain + '⭐' + penaltyNote, 'important');
+    showToast('🏅', L('¡Victoria en ', 'Victory at ') + c.name + '!');
     floatNumber('+' + fmtMoney(reward));
   } else {
     var consolationXp = Math.ceil(c.xpReward * 0.2 * (1 + (game.level - 1) * 0.15));
@@ -2192,8 +2206,8 @@ function championCompete(compId) {
     game.champion.losses++;
     game.stats.championLosses++;
 
-    addLog('🏅 Loss at <span class="highlight">' + c.name + '</span>. Keep training!');
-    showToast('😤', 'Loss at ' + c.name);
+    addLog(L('🏅 Derrota en <span class="highlight">', '🏅 Loss at <span class="highlight">') + c.name + L('</span>. ¡A seguir entrenando!', '</span>. Keep training!'));
+    showToast('😤', L('Derrota en ', 'Loss at ') + c.name);
   }
 
   checkChampionLevelUp();
@@ -2211,8 +2225,8 @@ function checkChampionLevelUp() {
   while (game.champion.xp >= xpNeeded) {
     game.champion.xp -= xpNeeded;
     game.champion.level++;
-    addLog('🏅 Champion reached <span class="highlight">Level ' + game.champion.level + '</span>!', 'important');
-    showToast('🏅', 'Champion Level ' + game.champion.level + '!');
+    addLog(L('🏅 ¡Campeón subió a <span class="highlight">Nivel ', '🏅 Champion reached <span class="highlight">Level ') + game.champion.level + '</span>!', 'important');
+    showToast('🏅', L('¡Campeón Nivel ', 'Champion Level ') + game.champion.level + '!');
     xpNeeded = getChampionXpToNext();
   }
 }
@@ -2311,9 +2325,9 @@ function getGrandInjuryChance(t) {
 
 // Why can't I enter? (null = I can). Doesn't check cooldown or tickets/fee (the button reports that).
 function getGrandLockReason(t) {
-  if (!game.champion || !game.champion.recruited) return 'Recruit a champion first';
-  if (game.champion.level < t.champLevelReq) return 'Champion level ' + t.champLevelReq;
-  if (game.reputation < t.minRep) return t.minRep + ' reputation';
+  if (!game.champion || !game.champion.recruited) return L('Reclutá un campeón primero', 'Recruit a champion first');
+  if (game.champion.level < t.champLevelReq) return L('Campeón nivel ', 'Champion level ') + t.champLevelReq;
+  if (game.reputation < t.minRep) return t.minRep + L(' de reputación', ' reputation');
   if (t.minStat) {
     var keys = Object.keys(t.minStat);
     for (var i = 0; i < keys.length; i++) {
@@ -2327,29 +2341,29 @@ function getGrandLockReason(t) {
 function buyGrandPrep(tId, itemId) {
   var t = getGrandTournament(tId);
   if (!t || !game.champion || !game.champion.recruited) return;
-  if (isChampionInjured()) { showToast('🤕', 'Your champion is injured! Wait for them to recover.'); return; }
+  if (isChampionInjured()) { showToast('🤕', L('¡Tu campeón está lesionado! Esperá que se recupere.', 'Your champion is injured! Wait for them to recover.')); return; }
   var it = GRAND_PREP_ITEMS.find(function(i) { return i.id === itemId; });
   if (!it) return;
   var p = getGrandPrep(tId);
   var cost = getGrandPrepItemCost(t, it);
 
   if (itemId === 'concentracion') {
-    if (isGrandPrepItemDone(t, 'concentracion')) { showToast('✅', 'The training camp is already done.'); return; }
-    if (p.concentracionUntil > 0 && Date.now() < p.concentracionUntil) { showToast('⏳', 'The training camp is already in progress.'); return; }
+    if (isGrandPrepItemDone(t, 'concentracion')) { showToast('✅', L('La concentración ya está lista.', 'The training camp is already done.')); return; }
+    if (p.concentracionUntil > 0 && Date.now() < p.concentracionUntil) { showToast('⏳', L('La concentración ya está en curso.', 'The training camp is already in progress.')); return; }
     var busy = getChampionBusyState();
-    if (busy.busy) { showToast('⏳', 'The champion is busy and can\'t go to training camp right now.'); return; }
-    if (game.money < cost) { showToast('❌', 'Not enough cash!'); return; }
+    if (busy.busy) { showToast('⏳', L('El campeón está ocupado, no puede ir a concentración ahora.', 'The champion is busy and can\'t go to training camp right now.')); return; }
+    if (game.money < cost) { showToast('❌', L('¡No tenés suficiente plata!', 'Not enough cash!')); return; }
     game.money -= cost;
     p.concentracionUntil = Date.now() + t.concentracionSecs * 1000;
-    addLog('🏕️ The champion entered <span class="highlight">training camp</span> for ' + t.name + '.');
-    showToast('🏕️', 'Training camp started');
+    addLog(L('🏕️ El campeón entró en <span class="highlight">concentración</span> para ', '🏕️ The champion entered <span class="highlight">training camp</span> for ') + t.name + '.');
+    showToast('🏕️', L('Concentración iniciada', 'Training camp started'));
   } else {
-    if (p[itemId]) { showToast('✅', 'You already have it!'); return; }
-    if (game.money < cost) { showToast('❌', 'Not enough cash!'); return; }
+    if (p[itemId]) { showToast('✅', L('¡Ya lo tenés!', 'You already have it!')); return; }
+    if (game.money < cost) { showToast('❌', L('¡No tenés suficiente plata!', 'Not enough cash!')); return; }
     game.money -= cost;
     p[itemId] = true;
-    addLog('✅ You got <span class="highlight">' + it.name + '</span> for ' + t.name + '. (-' + fmtMoney(cost) + ')');
-    showToast(it.icon, it.name + ' ready');
+    addLog(L('✅ Conseguiste <span class="highlight">', '✅ You got <span class="highlight">') + it.name + L('</span> para ', '</span> for ') + t.name + '. (-' + fmtMoney(cost) + ')');
+    showToast(it.icon, it.name + L(' listo', ' ready'));
   }
   renderChampion();
   updateUI();
@@ -2361,22 +2375,22 @@ function attemptGrandTournament(tId) {
   if (!t || !game.champion || !game.champion.recruited) return;
 
   var lock = getGrandLockReason(t);
-  if (lock) { showToast('🔒', 'Requirement: ' + lock); return; }
+  if (lock) { showToast('🔒', L('Requisito: ', 'Requirement: ') + lock); return; }
 
   var busy = getChampionBusyState();
   if (busy.busy) {
-    var msg = busy.reason === 'injured' ? 'Your champion is injured!' : busy.reason === 'camp' ? 'Your champion is still at training camp!' : 'Your champion is training!';
+    var msg = busy.reason === 'injured' ? L('¡Tu campeón está lesionado!', 'Your champion is injured!') : busy.reason === 'camp' ? L('¡El campeón sigue en concentración!', 'Your champion is still at training camp!') : L('¡El campeón está entrenando!', 'Your champion is training!');
     showToast('⏳', msg);
     return;
   }
-  if ((game.champion.fatigue || 0) >= CHAMPION_FATIGUE_THRESHOLD) { showToast('😴', 'Your champion is exhausted! Let them rest.'); return; }
+  if ((game.champion.fatigue || 0) >= CHAMPION_FATIGUE_THRESHOLD) { showToast('😴', L('¡Tu campeón está agotado! Dejalo descansar.', 'Your champion is exhausted! Let them rest.')); return; }
 
   var state = getGrandState(tId);
-  if (Date.now() < state.cooldownUntil) { showToast('⏱️', 'Still on cooldown.'); return; }
+  if (Date.now() < state.cooldownUntil) { showToast('⏱️', L('Todavía en cooldown.', 'Still on cooldown.')); return; }
 
   var p = getGrandPrep(tId);
-  if (!p.pasajes) { showToast('✈️', 'You need Tickets and Visa to enter!'); return; }
-  if (game.money < t.entryFee) { showToast('❌', "You can't afford the entry fee (" + fmtMoney(t.entryFee) + ').'); return; }
+  if (!p.pasajes) { showToast('✈️', L('¡Necesitás Pasajes y Visa para entrar!', 'You need Tickets and Visa to enter!')); return; }
+  if (game.money < t.entryFee) { showToast('❌', L('No tenés para la inscripción (', "You can't afford the entry fee (") + fmtMoney(t.entryFee) + ').'); return; }
 
   // ---- Commitment: the entry fee is paid, the cooldown starts, fatigue goes up ----
   game.money -= t.entryFee;
@@ -2422,8 +2436,8 @@ function attemptGrandTournament(tId) {
     result.money = money; result.rep = rep; result.xp = xp; result.champXp = champXp;
     if (firstWin && t.title) result.newTitle = t.title;
 
-    addLog('🏆 VICTORY at <span class="highlight">' + t.name + '</span>! +<span class="money-log">' + fmtMoney(money) + '</span> +' + rep + '⭐', 'important');
-    showToast('🏆', 'You won ' + t.name + '!');
+    addLog(L('🏆 ¡VICTORIA en <span class="highlight">', '🏆 VICTORY at <span class="highlight">') + t.name + '</span>! +<span class="money-log">' + fmtMoney(money) + '</span> +' + rep + '⭐', 'important');
+    showToast('🏆', L('¡Ganaste ', 'You won ') + t.name + '!');
     floatNumber('+' + fmtMoney(money));
   } else {
     var consolationRep = Math.ceil(t.reward.rep * 0.08 * (1 + (game.level - 1) * 0.1));
@@ -2439,8 +2453,8 @@ function attemptGrandTournament(tId) {
     game.dailyTracking.reputationGained += consolationRep;
 
     result.rep = consolationRep; result.xp = consolationXp;
-    addLog('😤 Loss at <span class="highlight">' + t.name + '</span>. +' + consolationRep + '⭐ consolation.');
-    showToast('😤', 'Loss at ' + t.name);
+    addLog(L('😤 Derrota en <span class="highlight">', '😤 Loss at <span class="highlight">') + t.name + '</span>. +' + consolationRep + L('⭐ de consuelo.', '⭐ consolation.'));
+    showToast('😤', L('Derrota en ', 'Loss at ') + t.name);
   }
 
   // ---- Injury (the rare tail; mitigated by prep + medic + endurance) ----
@@ -2448,7 +2462,7 @@ function attemptGrandTournament(tId) {
     var inj = applyChampionInjury(t);
     result.injurySecs = inj.secs;
     game.stats.championInjuries = (game.stats.championInjuries || 0) + 1;
-    addLog('🤕 Your champion got injured! Out of action ~' + fmtTime(inj.secs) + '.', 'important');
+    addLog(L('🤕 ¡Tu campeón quedó lesionado! Fuera de combate ~', '🤕 Your champion got injured! Out of action ~') + fmtTime(inj.secs) + '.', 'important');
   }
 
   // ---- Prep is consumed (win or lose) ----
@@ -2483,8 +2497,8 @@ function checkChampionInjury() {
   if (game.champion._wasInjured && !isChampionInjured()) {
     game.champion._wasInjured = false;
     game.champion.injurySeverity = 0;
-    addLog('💚 Your champion recovered from the injury! Ready to get back in action.', 'important');
-    showToast('💚', 'Champion recovered!');
+    addLog(L('💚 ¡Tu campeón se recuperó de la lesión! Listo para volver a la acción.', '💚 Your champion recovered from the injury! Ready to get back in action.'), 'important');
+    showToast('💚', L('¡Campeón recuperado!', 'Champion recovered!'));
     renderChampion();
   } else if (isChampionInjured()) {
     game.champion._wasInjured = true;
@@ -2499,7 +2513,7 @@ function checkGrandConcentracion() {
     if (p.concentracionUntil > 0 && !p._campDone && Date.now() >= p.concentracionUntil) {
       p._campDone = true;
       var t = getGrandTournament(id);
-      addLog('🏕️ Training camp ended for <span class="highlight">' + (t ? t.name : 'the tournament') + '</span>. Readiness set.');
+      addLog(L('🏕️ Terminó la concentración para <span class="highlight">', '🏕️ Training camp ended for <span class="highlight">') + (t ? t.name : L('el torneo', 'the tournament')) + L('</span>. Preparación lista.', '</span>. Readiness set.'));
       renderChampion();
     } else if (p.concentracionUntil > 0 && Date.now() < p.concentracionUntil) {
       p._campDone = false;
@@ -2551,8 +2565,8 @@ function getOppBackfireChance(o) {
 }
 
 function getOppLockReason(o) {
-  if (game.level < o.reqLevel) return 'Level ' + o.reqLevel;
-  if (getReputationLifetime() < o.reqRepLifetime) return o.reqRepLifetime + ' fame (accumulated rep)';
+  if (game.level < o.reqLevel) return L('Nivel ', 'Level ') + o.reqLevel;
+  if (getReputationLifetime() < o.reqRepLifetime) return o.reqRepLifetime + L(' de fama (rep acumulada)', ' fame (accumulated rep)');
   return null;
 }
 
@@ -2579,20 +2593,20 @@ function buyOppPrep(oId, itemId) {
   var cost = getOppPrepItemCost(o, it);
 
   if (itemId === 'duediligence') {
-    if (isOppPrepItemDone(o, 'duediligence')) { showToast('✅', 'The due diligence is already done.'); return; }
-    if (p.duediligenceUntil > 0 && Date.now() < p.duediligenceUntil) { showToast('⏳', 'The due diligence is already in progress.'); return; }
-    if (game.money < cost) { showToast('❌', 'Not enough cash!'); return; }
+    if (isOppPrepItemDone(o, 'duediligence')) { showToast('✅', L('La due diligence ya está lista.', 'The due diligence is already done.')); return; }
+    if (p.duediligenceUntil > 0 && Date.now() < p.duediligenceUntil) { showToast('⏳', L('La due diligence ya está en curso.', 'The due diligence is already in progress.')); return; }
+    if (game.money < cost) { showToast('❌', L('¡No tenés suficiente plata!', 'Not enough cash!')); return; }
     game.money -= cost;
     p.duediligenceUntil = Date.now() + o.dueDiligenceSecs * 1000;
-    addLog('🔍 The <span class="highlight">due diligence</span> for ' + o.name + ' began.');
-    showToast('🔍', 'Due diligence started');
+    addLog(L('🔍 Arrancó la <span class="highlight">due diligence</span> para ', '🔍 The <span class="highlight">due diligence</span> for ') + o.name + L('.', ' began.'));
+    showToast('🔍', L('Due diligence iniciada', 'Due diligence started'));
   } else {
-    if (p[itemId]) { showToast('✅', 'You already have it!'); return; }
-    if (game.money < cost) { showToast('❌', 'Not enough cash!'); return; }
+    if (p[itemId]) { showToast('✅', L('¡Ya lo tenés!', 'You already have it!')); return; }
+    if (game.money < cost) { showToast('❌', L('¡No tenés suficiente plata!', 'Not enough cash!')); return; }
     game.money -= cost;
     p[itemId] = true;
-    addLog('✅ You got <span class="highlight">' + it.name + '</span> for ' + o.name + '. (-' + fmtMoney(cost) + ')');
-    showToast(it.icon, it.name + ' ready');
+    addLog(L('✅ Conseguiste <span class="highlight">', '✅ You got <span class="highlight">') + it.name + L('</span> para ', '</span> for ') + o.name + '. (-' + fmtMoney(cost) + ')');
+    showToast(it.icon, it.name + L(' listo', ' ready'));
   }
   renderCityMap();
   updateUI();
@@ -2604,14 +2618,14 @@ function attemptOpportunity(oId) {
   if (!o) return;
 
   var lock = getOppLockReason(o);
-  if (lock) { showToast('🔒', 'Requirement: ' + lock); return; }
+  if (lock) { showToast('🔒', L('Requisito: ', 'Requirement: ') + lock); return; }
 
   var state = getOppState(oId);
-  if (Date.now() < state.cooldownUntil) { showToast('⏱️', 'Still on cooldown.'); return; }
+  if (Date.now() < state.cooldownUntil) { showToast('⏱️', L('Todavía en cooldown.', 'Still on cooldown.')); return; }
 
   var p = getOppPrep(oId);
-  if (!p.permisos) { showToast('📋', 'You need Paperwork and Permits to enter!'); return; }
-  if (game.money < o.entryFee) { showToast('❌', "You can't afford the entry fee (" + fmtMoney(o.entryFee) + ').'); return; }
+  if (!p.permisos) { showToast('📋', L('¡Necesitás Papeleo y Permisos para entrar!', 'You need Paperwork and Permits to enter!')); return; }
+  if (game.money < o.entryFee) { showToast('❌', L('No tenés para la entrada (', "You can't afford the entry fee (") + fmtMoney(o.entryFee) + ').'); return; }
 
   // ---- Commitment: the entry fee is paid and the cooldown starts (whatever happens) ----
   game.money -= o.entryFee;
@@ -2638,8 +2652,8 @@ function attemptOpportunity(oId) {
     game.dailyTracking.reputationGained += rep;
     result.money = money; result.rep = rep; result.members = members;
 
-    addLog('💼 SUCCESS at <span class="highlight">' + o.name + '</span>! +<span class="money-log">' + fmtMoney(money) + '</span>' + (members ? ' +' + members + ' members' : ''), 'important');
-    showToast('💰', o.name + ' paid off!');
+    addLog(L('💼 ¡ÉXITO en <span class="highlight">', '💼 SUCCESS at <span class="highlight">') + o.name + '</span>! +<span class="money-log">' + fmtMoney(money) + '</span>' + (members ? ' +' + members + L(' socios', ' members') : ''), 'important');
+    showToast('💰', L('¡', '') + o.name + L(' salió bien!', ' paid off!'));
     floatNumber('+' + fmtMoney(money));
   } else {
     var consolationRep = Math.ceil(o.reward.rep * 0.05);
@@ -2649,8 +2663,8 @@ function attemptOpportunity(oId) {
     game.dailyTracking.reputationGained += consolationRep;
     result.rep = consolationRep;
 
-    addLog('💼 <span class="highlight">' + o.name + '</span> didn\'t pan out. You lost the entry fee.');
-    showToast('😞', o.name + ' failed');
+    addLog('💼 <span class="highlight">' + o.name + L('</span> no prosperó. Perdiste la entrada.', '</span> didn\'t pan out. You lost the entry fee.'));
+    showToast('😞', o.name + L(' falló', ' failed'));
   }
 
   // ---- Backfire: temporary gym setback (mitigated by prep + insurance + fame) ----
@@ -2658,7 +2672,7 @@ function attemptOpportunity(oId) {
     var sb = applyGymSetback(o);
     result.setbackSecs = sb.secs;
     game.stats.gymSetbacks = (game.stats.gymSetbacks || 0) + 1;
-    addLog('🚨 <span class="highlight">' + o.backfire.name + '</span>: income -' + Math.round(o.backfire.incomePenalty * 100) + '% for ~' + fmtTime(sb.secs) + '.', 'important');
+    addLog('🚨 <span class="highlight">' + o.backfire.name + L('</span>: ingresos -', '</span>: income -') + Math.round(o.backfire.incomePenalty * 100) + L('% por ~', '% for ~') + fmtTime(sb.secs) + '.', 'important');
   }
 
   // Prep is consumed
@@ -2690,8 +2704,8 @@ function checkGymSetback() {
   if (game.gymSetback && game.gymSetback.active && Date.now() >= game.gymSetback.until) {
     var name = game.gymSetback.name;
     game.gymSetback = { active: false, name: '', icon: '', until: 0, incomeMult: 1 };
-    addLog('💚 Your gym recovered from "' + name + '". Income back to normal.', 'important');
-    showToast('💚', 'Gym recovered!');
+    addLog(L('💚 Tu gimnasio se recuperó de "', '💚 Your gym recovered from "') + name + L('". Ingresos normalizados.', '". Income back to normal.'), 'important');
+    showToast('💚', L('¡Gimnasio recuperado!', 'Gym recovered!'));
     if (typeof renderCityMap === 'function') renderCityMap();
   }
 }
@@ -2704,7 +2718,7 @@ function checkOppDueDiligence() {
     if (p.duediligenceUntil > 0 && !p._ddDone && Date.now() >= p.duediligenceUntil) {
       p._ddDone = true;
       var o = getOpportunity(id);
-      addLog('🔍 Due diligence finished for <span class="highlight">' + (o ? o.name : 'the opportunity') + '</span>. Readiness set.');
+      addLog(L('🔍 Terminó la due diligence de <span class="highlight">', '🔍 Due diligence finished for <span class="highlight">') + (o ? o.name : L('la oportunidad', 'the opportunity')) + L('</span>. Preparación lista.', '</span>. Readiness set.'));
       if (typeof renderCityMap === 'function') renderCityMap();
     } else if (p.duediligenceUntil > 0 && Date.now() < p.duediligenceUntil) {
       p._ddDone = false;
@@ -2718,14 +2732,14 @@ function equipChampion(eqId) {
   if (!eq) return;
   if (game.champion.level < eq.reqChampLevel) return;
   if (game.money < eq.cost) {
-    showToast('❌', 'Not enough cash!');
+    showToast('❌', L('¡No tenés suficiente plata!', 'Not enough cash!'));
     return;
   }
 
   game.money -= eq.cost;
   game.champion.equipment[eq.slot] = eq.id;
-  addLog('🏅 Champion equipped <span class="highlight">' + eq.icon + ' ' + eq.name + '</span>');
-  showToast(eq.icon, eq.name + ' equipped!');
+  addLog(L('🏅 Campeón equipó <span class="highlight">', '🏅 Champion equipped <span class="highlight">') + eq.icon + ' ' + eq.name + '</span>');
+  showToast(eq.icon, L('¡', '') + eq.name + L(' equipado!', ' equipped!'));
   renderChampion();
   updateUI();
   checkAchievements();
@@ -2743,7 +2757,7 @@ function getPrestigeStars() {
 function doPrestige() {
   // Redirect to city map — old prestige is replaced by branch system
   switchTab('prestige');
-  showToast('🏙️', 'Open a new branch from the city map');
+  showToast('🏙️', L('Abrí una nueva sucursal desde el mapa de ciudad', 'Open a new branch from the city map'));
 }
 
 // ===== SESSION TIMER =====
@@ -2757,7 +2771,7 @@ function updateGameClock() {
   var hour = Math.floor((totalMinutes / 60 + 6) % 24); // offset to start at 6:00
   var minute = totalMinutes % 60;
   var timeStr = String(hour).padStart(2, '0') + ':' + String(minute).padStart(2, '0');
-  el.textContent = 'Day ' + day + ' — ' + timeStr;
+  el.textContent = L('Día ', 'Day ') + day + ' — ' + timeStr;
 }
 
 // ===== AUTO-MEMBER TICK =====
@@ -2780,7 +2794,7 @@ function autoMemberTick() {
       const prev = game.members;
       game.members = Math.min(game.members + autoAdd, game.maxMembers);
       if (game.members > prev) {
-        addLog('👥 +' + (game.members - prev) + ' new members (staff)');
+        addLog('👥 +' + (game.members - prev) + L(' nuevos miembros (staff)', ' new members (staff)'));
       }
     }
   }
@@ -2829,11 +2843,11 @@ function classTick() {
       game.dailyTracking.xpEarned += reward.xp;
       game.dailyTracking.reputationGained += reward.rep;
 
-      var logMsg = '🧘 <span class="highlight">' + gc.name + '</span> class complete! +<span class="money-log">' + fmtMoney(netIncome) + '</span>';
-      if (commissionAmt > 0) logMsg += ' <span style="color:var(--text-dim);">(commission: -' + fmtMoney(commissionAmt) + ')</span>';
+      var logMsg = L('🧘 Clase <span class="highlight">', '🧘 <span class="highlight">') + gc.name + L('</span> completada! +<span class="money-log">', '</span> class complete! +<span class="money-log">') + fmtMoney(netIncome) + '</span>';
+      if (commissionAmt > 0) logMsg += L(' <span style="color:var(--text-dim);">(comisión: -', ' <span style="color:var(--text-dim);">(commission: -') + fmtMoney(commissionAmt) + ')</span>';
       if (state.autoRestart) logMsg += ' <span style="color:var(--cyan);">🔄 auto</span>';
       addLog(logMsg);
-      showToast(gc.icon, gc.name + ' class: +' + fmtMoney(netIncome) + '!');
+      showToast(gc.icon, L('¡Clase ', '') + gc.name + L(': +', ' class: +') + fmtMoney(netIncome) + '!');
       floatNumber('+' + fmtMoney(netIncome));
 
       checkAchievements();
@@ -2877,8 +2891,8 @@ function campaignAlwaysOnTick() {
 
     if (game.money < costPerTick) {
       game.marketing[mc.id].active = false;
-      addLog('⚠️ <span class="highlight">' + mc.name + '</span> campaign paused due to lack of funds.');
-      showToast('⚠️', mc.name + ': out of funds, campaign paused!');
+      addLog(L('⚠️ Campaña <span class="highlight">', '⚠️ <span class="highlight">') + mc.name + L('</span> pausada por falta de fondos.', '</span> campaign paused due to lack of funds.'));
+      showToast('⚠️', mc.name + L(': sin fondos, campaña pausada!', ': out of funds, campaign paused!'));
       return;
     }
 
@@ -3011,7 +3025,7 @@ function gameTick() {
       });
       var stealPct = Math.min(0.30, stealTotal * 0.0025 * getSkillEffect('rivalStealMult')) * (1 - getFamePerkEffect('retention'));
       if (stealerNames.length > 0 && stealPct > 0) {
-        addLog('🏪 Active rivals are stealing <span class="highlight">' + Math.round(stealPct * 100) + '% of your members</span> (' + stealerNames.join(', ') + '). Run a promo or defeat them.');
+        addLog(L('🏪 Rivales activos te roban <span class="highlight">', '🏪 Active rivals are stealing <span class="highlight">') + Math.round(stealPct * 100) + L('% de tus miembros</span> (', '% of your members</span> (') + stealerNames.join(', ') + L('). Hacé promo o derrotalos.', '). Run a promo or defeat them.'));
       }
     }
   }
@@ -3058,7 +3072,7 @@ function manualSave() {
   if (typeof saveCloudSave === 'function' && typeof currentUser !== 'undefined' && currentUser) {
     saveCloudSave();
   }
-  showToast('💾', 'Game saved!');
+  showToast('💾', L('¡Partida guardada!', 'Game saved!'));
 }
 
 // ===== OFFLINE PROGRESSION =====
@@ -3202,7 +3216,7 @@ function calculateOfflineProgress(elapsedSeconds) {
         addXp(reward.xp);
         game.reputation += reward.rep;
         game.stats.classesCompleted++;
-        report.classesCompleted.push(gc.name + ': +' + fmtMoney(netIncome) + (commissionAmt > 0 ? ' (commission: -' + fmtMoney(commissionAmt) + ')' : ''));
+        report.classesCompleted.push(gc.name + ': +' + fmtMoney(netIncome) + (commissionAmt > 0 ? L(' (comisión: -', ' (commission: -') + fmtMoney(commissionAmt) + ')' : ''));
         report.xp += reward.xp;
         report.reputation += reward.rep;
         report.money += netIncome;
@@ -3356,10 +3370,10 @@ function showOfflineReport(report) {
   var lines = [];
   lines.push('<div class="offline-report-header">');
   lines.push('<div class="offline-report-icon">💤</div>');
-  lines.push('<h3>While you were away...</h3>');
+  lines.push(L('<h3>Mientras no estabas...</h3>', '<h3>While you were away...</h3>'));
   lines.push('<div class="offline-report-time">' + fmtTime(report.elapsed) + ' offline</div>');
   if (report.offlineRate && report.offlineRate < 1) {
-    lines.push('<div class="offline-report-rate">📉 Your gym earned ' + Math.round(report.offlineRate * 100) + '% of its profits without you at the helm</div>');
+    lines.push(L('<div class="offline-report-rate">📉 Tu gym generó el ', '<div class="offline-report-rate">📉 Your gym earned ') + Math.round(report.offlineRate * 100) + L('% de sus ganancias sin vos al mando</div>', '% of its profits without you at the helm</div>'));
   }
   lines.push('</div>');
 
@@ -3368,11 +3382,11 @@ function showOfflineReport(report) {
   // Money section
   if (report.money > 0 || report.expenses > 0) {
     lines.push('<div class="offline-section">');
-    lines.push('<div class="offline-section-title">💰 Economy</div>');
-    if (report.money > 0) lines.push('<div class="offline-item positive">Gross income: +' + fmtMoney(report.money) + '</div>');
-    if (report.expenses > 0) lines.push('<div class="offline-item negative">Expenses (salaries + maintenance): -' + fmtMoney(report.expenses) + '</div>');
+    lines.push(L('<div class="offline-section-title">💰 Economía</div>', '<div class="offline-section-title">💰 Economy</div>'));
+    if (report.money > 0) lines.push(L('<div class="offline-item positive">Ingresos brutos: +', '<div class="offline-item positive">Gross income: +') + fmtMoney(report.money) + '</div>');
+    if (report.expenses > 0) lines.push(L('<div class="offline-item negative">Gastos (salarios + mantenimiento): -', '<div class="offline-item negative">Expenses (salaries + maintenance): -') + fmtMoney(report.expenses) + '</div>');
     var net = report.money - report.expenses;
-    lines.push('<div class="offline-item ' + (net >= 0 ? 'positive' : 'negative') + ' net">Net: ' + (net >= 0 ? '+' : '') + fmtMoney(net) + '</div>');
+    lines.push('<div class="offline-item ' + (net >= 0 ? 'positive' : 'negative') + L(' net">Neto: ', ' net">Net: ') + (net >= 0 ? '+' : '') + fmtMoney(net) + '</div>');
     lines.push('</div>');
   }
 
@@ -3380,10 +3394,10 @@ function showOfflineReport(report) {
   var constructions = [].concat(report.equipUpgraded, report.equipRepaired, report.zonesBuilt, report.staffTrained);
   if (constructions.length > 0 || report.skillResearched) {
     lines.push('<div class="offline-section">');
-    lines.push('<div class="offline-section-title">🏗️ Completed</div>');
-    if (report.skillResearched) lines.push('<div class="offline-item">🔬 Research: ' + report.skillResearched + '</div>');
+    lines.push(L('<div class="offline-section-title">🏗️ Completado</div>', '<div class="offline-section-title">🏗️ Completed</div>'));
+    if (report.skillResearched) lines.push(L('<div class="offline-item">🔬 Investigación: ', '<div class="offline-item">🔬 Research: ') + report.skillResearched + '</div>');
     report.equipUpgraded.forEach(function(e) { lines.push('<div class="offline-item">⬆️ ' + e + '</div>'); });
-    report.equipRepaired.forEach(function(e) { lines.push('<div class="offline-item">🔧 ' + e + ' repaired</div>'); });
+    report.equipRepaired.forEach(function(e) { lines.push('<div class="offline-item">🔧 ' + e + L(' reparado</div>', ' repaired</div>')); });
     report.zonesBuilt.forEach(function(e) { lines.push('<div class="offline-item">🏗️ ' + e + '</div>'); });
     report.staffTrained.forEach(function(e) { lines.push('<div class="offline-item">🎓 ' + e + '</div>'); });
     lines.push('</div>');
@@ -3392,7 +3406,7 @@ function showOfflineReport(report) {
   // Classes
   if (report.classesCompleted.length > 0) {
     lines.push('<div class="offline-section">');
-    lines.push('<div class="offline-section-title">🧘 Classes Completed</div>');
+    lines.push(L('<div class="offline-section-title">🧘 Clases Completadas</div>', '<div class="offline-section-title">🧘 Classes Completed</div>'));
     report.classesCompleted.forEach(function(c) { lines.push('<div class="offline-item">✅ ' + c + '</div>'); });
     lines.push('</div>');
   }
@@ -3401,19 +3415,19 @@ function showOfflineReport(report) {
   if (report.campaignMembers > 0 || report.campaignCosts > 0) {
     lines.push('<div class="offline-section">');
     lines.push('<div class="offline-section-title">📢 Marketing</div>');
-    if (report.campaignCosts > 0) lines.push('<div class="offline-item negative">Campaign cost: -' + fmtMoney(report.campaignCosts) + '</div>');
-    if (report.campaignMembers > 0) lines.push('<div class="offline-item positive">New members: +' + report.campaignMembers + '</div>');
-    if (report.campaignRep > 0) lines.push('<div class="offline-item positive">Reputation: +' + fmt(report.campaignRep) + '</div>');
-    report.burstCampaignsFinished.forEach(function(c) { lines.push('<div class="offline-item">📣 ' + c + ' finished</div>'); });
+    if (report.campaignCosts > 0) lines.push(L('<div class="offline-item negative">Costo campañas: -', '<div class="offline-item negative">Campaign cost: -') + fmtMoney(report.campaignCosts) + '</div>');
+    if (report.campaignMembers > 0) lines.push(L('<div class="offline-item positive">Nuevos miembros: +', '<div class="offline-item positive">New members: +') + report.campaignMembers + '</div>');
+    if (report.campaignRep > 0) lines.push(L('<div class="offline-item positive">Reputación: +', '<div class="offline-item positive">Reputation: +') + fmt(report.campaignRep) + '</div>');
+    report.burstCampaignsFinished.forEach(function(c) { lines.push('<div class="offline-item">📣 ' + c + L(' terminó</div>', ' finished</div>')); });
     lines.push('</div>');
   }
 
   // Members & Rep
   if (report.members > 0 || report.reputation > 0) {
     lines.push('<div class="offline-section">');
-    lines.push('<div class="offline-section-title">👥 Growth</div>');
-    if (report.members > 0) lines.push('<div class="offline-item positive">Members (staff): +' + report.members + '</div>');
-    if (report.reputation > 0) lines.push('<div class="offline-item positive">Reputation: +' + fmt(Math.floor(report.reputation)) + '</div>');
+    lines.push(L('<div class="offline-section-title">👥 Crecimiento</div>', '<div class="offline-section-title">👥 Growth</div>'));
+    if (report.members > 0) lines.push(L('<div class="offline-item positive">Miembros (staff): +', '<div class="offline-item positive">Members (staff): +') + report.members + '</div>');
+    if (report.reputation > 0) lines.push(L('<div class="offline-item positive">Reputación: +', '<div class="offline-item positive">Reputation: +') + fmt(Math.floor(report.reputation)) + '</div>');
     if (report.xp > 0) lines.push('<div class="offline-item positive">XP: +' + fmt(report.xp) + '</div>');
     lines.push('</div>');
   }
@@ -3421,24 +3435,24 @@ function showOfflineReport(report) {
   // Inactive branches
   if (report.inactiveBranchIncome > 0) {
     lines.push('<div class="offline-section">');
-    lines.push('<div class="offline-section-title">🏙️ Other Branches</div>');
-    lines.push('<div class="offline-item positive">Passive income: +' + fmtMoney(report.inactiveBranchIncome) + '</div>');
+    lines.push(L('<div class="offline-section-title">🏙️ Otras Sucursales</div>', '<div class="offline-section-title">🏙️ Other Branches</div>'));
+    lines.push(L('<div class="offline-item positive">Ingresos pasivos: +', '<div class="offline-item positive">Passive income: +') + fmtMoney(report.inactiveBranchIncome) + '</div>');
     lines.push('</div>');
   }
 
   // Champion
   if (report.championTrained || report.championFatigue > 0) {
     lines.push('<div class="offline-section">');
-    lines.push('<div class="offline-section-title">🏆 Champion</div>');
-    if (report.championTrained) lines.push('<div class="offline-item">💪 Training complete: ' + report.championTrained + '</div>');
-    if (report.championFatigue > 0) lines.push('<div class="offline-item positive">Fatigue recovered: -' + report.championFatigue + '</div>');
+    lines.push(L('<div class="offline-section-title">🏆 Campeón</div>', '<div class="offline-section-title">🏆 Champion</div>'));
+    if (report.championTrained) lines.push(L('<div class="offline-item">💪 Entrenamiento completo: ', '<div class="offline-item">💪 Training complete: ') + report.championTrained + '</div>');
+    if (report.championFatigue > 0) lines.push(L('<div class="offline-item positive">Fatiga recuperada: -', '<div class="offline-item positive">Fatigue recovered: -') + report.championFatigue + '</div>');
     lines.push('</div>');
   }
 
   lines.push('</div>'); // close body
 
   lines.push('<div class="offline-report-footer">');
-  lines.push('<button class="btn btn-buy" onclick="closeOfflineReport()">Let\'s go! 💪</button>');
+  lines.push(L('<button class="btn btn-buy" onclick="closeOfflineReport()">¡Vamos! 💪</button>', '<button class="btn btn-buy" onclick="closeOfflineReport()">Let\'s go! 💪</button>'));
   lines.push('</div>');
 
   // Show modal
@@ -3510,7 +3524,7 @@ function exportSave() {
   a.download = 'iron-empire-save.json';
   a.click();
   URL.revokeObjectURL(url);
-  showToast('💾', 'Game exported!');
+  showToast('💾', L('¡Partida exportada!', 'Game exported!'));
 }
 
 function importSave() {
@@ -3528,9 +3542,9 @@ function importSave() {
         renderAll();
         updateUI();
         saveGame();
-        showToast('📂', 'Game imported!');
+        showToast('📂', L('¡Partida importada!', 'Game imported!'));
       } catch (err) {
-        showToast('❌', 'Import error');
+        showToast('❌', L('Error al importar', 'Import error'));
       }
     };
     reader.readAsText(file);
@@ -3539,8 +3553,8 @@ function importSave() {
 }
 
 function resetGame() {
-  if (!confirm('Are you sure? This permanently deletes ALL progress.')) return;
-  if (!confirm('Really sure? There\'s no going back.')) return;
+  if (!confirm(L('¿Estás seguro? Se borra TODO el progreso permanentemente.', 'Are you sure? This permanently deletes ALL progress.'))) return;
+  if (!confirm(L('¿Realmente seguro? No hay vuelta atrás.', 'Really sure? There\'s no going back.'))) return;
   // Flag FIRST — onAuthSuccess checks it and skips all cloud loading on reload
   localStorage.setItem('ironEmpireReset', '1');
   localStorage.removeItem('ironEmpireSave');
@@ -3555,6 +3569,7 @@ function resetGame() {
 
 // ===== RENDER ALL =====
 function renderAll() {
+  if (typeof applySavedLang === 'function') applySavedLang();
   normalizeStaffData();
   normalizeEquipmentData();
   normalizeChampionData();
@@ -3590,6 +3605,7 @@ function startGame() {
   const name = nameInput.value.trim() || 'Iron Empire';
   game.gymName = name;
   game.started = true;
+  if (typeof currentLang !== 'undefined') game.lang = currentLang;
 
   // Initialize franchise system for new games
   if (!game.mainNeighborhoodId) game.mainNeighborhoodId = 'palermo';
@@ -3598,8 +3614,8 @@ function startGame() {
 
   document.getElementById('nameModal').classList.add('hidden');
 
-  addLog('🏋️ <span class="highlight">' + game.gymName + '</span> opened its doors!');
-  showToast('🏋️', game.gymName + ' is open!');
+  addLog(L('🏋️ ¡<span class="highlight">', '🏋️ <span class="highlight">') + game.gymName + L('</span> abrió sus puertas!', '</span> opened its doors!'));
+  showToast('🏋️', L('¡', '') + game.gymName + L(' está abierto!', ' is open!'));
 
   // Generate first daily missions
   generateDailyMissions();
@@ -3652,9 +3668,9 @@ function updateTabVisibility(isLevelUp) {
     newlyUnlocked.forEach(function(tabId) {
       var item = document.querySelector('.sidebar-item[data-tab="' + tabId + '"]');
       var label = item ? item.querySelector('.item-label') : null;
-      addLog('🔓 New section unlocked: <span class="highlight">' + (label ? label.textContent : tabId) + '</span>!', 'important');
+      addLog(L('🔓 Nueva sección desbloqueada: <span class="highlight">', '🔓 New section unlocked: <span class="highlight">') + (label ? label.textContent : tabId) + '</span>!', 'important');
     });
-    showToast('🔓', newlyUnlocked.length === 1 ? 'New section unlocked!' : newlyUnlocked.length + ' new sections!');
+    showToast('🔓', newlyUnlocked.length === 1 ? L('¡Nueva sección desbloqueada!', 'New section unlocked!') : L('¡', '') + newlyUnlocked.length + L(' nuevas secciones!', ' new sections!'));
   }
 }
 

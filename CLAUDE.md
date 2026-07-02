@@ -1,7 +1,7 @@
 # Iron Empire - Gym Tycoon Browser Game
 
 ## Project Overview
-Browser-based idle/tycoon gym game. Free, no pay-to-win. All UI text in US English (the game was originally written in Argentine Spanish and fully translated to English).
+Browser-based idle/tycoon gym game. Free, no pay-to-win. Fully bilingual: US English + Argentine Spanish, switchable at runtime with a language toggle (🌐 in the header and on the auth screen). Default language auto-detected from the browser (Spanish→ES, otherwise EN), overridable and persisted per-browser (localStorage `ironEmpireLang`) + in the cloud save (`game.lang`). See js/i18n.js.
 Deployed on GitHub Pages with Firebase backend for auth + cloud saves.
 Repo: https://github.com/juangori/iron-empire
 Live: https://ironempiregame.com (custom domain)
@@ -32,6 +32,10 @@ js/systems.js       - Engagement: daily bonus, daily missions, random events, tu
                       city map (renderCityMap, openNewBranchModal, confirmNewBranch)
 js/auth.js          - Firebase auth: login/register (Google, Facebook, email/password), account settings,
                       cloud save, auth state management
+js/i18n.js          - Language toggle (ES/EN): currentLang + browser detection, L(es,en) for inline JS strings,
+                      auto-binder that resolves {es,en} data fields in place (no data render-site changes),
+                      applyStaticI18n (data-i18n-* HTML attrs), setLanguage/toggleLanguage/applySavedLang.
+                      Loads FIRST, right after data.js. getGymTierKey() gives a language-independent tier key.
 assets/             - Brand images: logo.png (transparent crest crown+shield, used in header + auth screen),
                       icon.png (512px square, favicon/apple-touch/og:image), favicon.png (64px)
 CNAME               - Custom domain config
@@ -76,7 +80,7 @@ CNAME               - Custom domain config
 2. **Staff** (8 types) - Hire + train levels. Passive bonuses. Can get sick randomly. Multiple copies via extras.
 3. **Competitions** (6 tiers) - Unified in champion tab. Normal competitions before recruiting, 2x rewards with champion. Shared cooldowns.
 4. **Achievements** (76) - Auto-checked conditions, grant XP. Covers all systems.
-5. **City/Franchise** (6 neighborhoods) - Manage ONE main gym; open extra branches in Los Angeles neighborhoods (Venice Beach, East LA, Koreatown, Pasadena, Beverly Hills, Silver Lake — internal IDs are unchanged: `palermo`, `la_boca`, `caballito`, `belgrano`, `recoleta`, `san_telmo`) as pure PASSIVE income generators (no management, no chaos, no costs). Pricier/higher-level neighborhoods yield more passive income. "Ampliar" invests to raise a branch's income (+25%/level). Franchise stars based on global total earnings (+25% income each).
+5. **City/Franchise** (6 neighborhoods) - Manage ONE main gym; open extra branches in city neighborhoods (bilingual names — EN shows Los Angeles neighborhoods: Venice Beach, East LA, Koreatown, Pasadena, Beverly Hills, Silver Lake; ES shows the original Buenos Aires neighborhoods: Palermo, La Boca, Caballito, Belgrano, Recoleta, San Telmo. Internal IDs are unchanged: `palermo`, `la_boca`, `caballito`, `belgrano`, `recoleta`, `san_telmo`) as pure PASSIVE income generators (no management, no chaos, no costs). Pricier/higher-level neighborhoods yield more passive income. "Ampliar" invests to raise a branch's income (+25%/level). Franchise stars based on global total earnings (+25% income each).
 6. **Daily Bonus** - 7-day streak cycle with escalating rewards
 7. **Daily Missions** (3/day) - Random from pool of 8 types, bonus for all 3
 8. **Random Events** (every 5-10 min) - 39 events with player choices. DECLARATIVE outcomes: each choice specifies signed tier magnitudes (`money`/`rep`/`xp`/`members` = ±1/2/3, or a `gamble:{p,win,lose}`, or `special:'curestaff'|'randomsupp'`). Resolved at runtime by `resolveEventSpec`/`applyEventDeltas`/`fmtEventDeltas` (game.js) so ALL outcomes scale with the player's economy. No hardcoded magic numbers, no effect functions in data.
@@ -171,7 +175,7 @@ CNAME               - Custom domain config
 | Sistema | wiki | 📖 Wiki |
 
 ## Development Conventions
-- Language: All UI text in US English (the game was translated from the original Argentine Spanish; keep new UI text in English)
+- Language: Bilingual EN/ES via js/i18n.js. For NEW user-facing text: in JS wrap inline strings `L('texto en español','english text')`; in data.js make translatable fields `{ es: '...', en: '...' }` (auto-resolved by the binder — no render-site change); in index.html static text uses `data-i18n-es`/`data-i18n-en` (+ `data-i18n-ph-*` for placeholders, `data-i18n-title-*` for titles). NEVER wrap/translate IDs, keys, slugs, selectors, or CSS class names. If a string is identical in both languages, leave it plain.
 - Functions use camelCase
 - CSS uses BEM-ish naming with kebab-case
 - No external dependencies besides Firebase SDKs (loaded via CDN)
@@ -187,8 +191,8 @@ CNAME               - Custom domain config
 ## Cache Busting
 - Script tags in index.html use `?v=XX` query string (e.g. `js/game.js?v=24`)
 - Increment the version number on every deploy that changes JS/CSS so browsers don't serve stale files
-- Current version: **v=46**
-- Update all 5 script tags together (data, game, ui, systems, auth) + the CSS link (`css/styles.css?v=XX`)
+- Current version: **v=47**
+- Update all 6 script tags together (data, i18n, game, ui, systems, auth) + the CSS link (`css/styles.css?v=XX`)
 
 ## Planned Improvements (by priority)
 ### Phase 4 - Social & Meta
