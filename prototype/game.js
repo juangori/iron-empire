@@ -49,7 +49,7 @@ function newSid() { return Date.now().toString(36) + Math.random().toString(36).
 function newGame(name) {
   R = null; RS = [];
   G = {
-    v: 1, sid: newSid(), name: name, level: 1, xp: 0, day: 0, nextId: 1, story: [], cur: 0, honkUntil: 0, closed: true, heat: 0, lastHeist: 0, plan: null, loot: null,
+    v: 1, sid: newSid(), name: name, level: 1, xp: 0, day: 0, nextId: 1, story: [], cur: 0, honkUntil: 0, closed: true, heat: 0, lastHeist: 0, plan: null, loot: null, cup: null, cupLast: null, trophies: [],
     gyms: [blankGym(HOODS[0])]
   };
   tills(G); G.money = 7000;
@@ -290,7 +290,7 @@ function openDay() {
   Object.keys(g.busy).forEach(function (k) { g.busy[k] *= 0.5; }); R.mgr = 6 + Math.random() * 6;
   R.hour = OPEN; R.open = true; R.done = false; R.vis = []; R.story = null; R.dark = null;
   R.today = { income: 0, invest: 0, fixes: 0, visits: 0, happy: 0, joined: [], quit: [], demand: {}, rent: 0, wages: 0 };
-  var list = gym().members.filter(function () { return Math.random() < 0.82; }).map(function (m) { return { h: peakHour(), m: m }; });
+  var list = gym().members.filter(function (m) { return cupIs(m) || Math.random() < 0.82; }).map(function (m) { return { h: peakHour(), m: m }; });
   var guests = Math.floor((1.2 + g.refer + g.parts.sign * 0.9 + g.tier * 0.8) * P.crowd * hood().crowd + Math.random());
   g.refer = 0; g.coming.forEach(function (k) { list.push({ h: peakHour(), m: newMember(null, k), isNew: true }); }); g.coming = [];
   for (var i = 0; i < guests; i++) list.push({ h: peakHour(), m: newMember(), isNew: true });
@@ -312,7 +312,7 @@ function closeDay() {
     G.debt = Math.max(0, due - G.money); G.money = Math.max(0, G.money - due); sum.debt += G.debt;
     sum.gyms.push({ i: i, debt: G.debt, did: g.log.filter(function (o) { return o.d === G.day; }), hood: g.hood, net: g.last.net, quit: d.quit.length, broken: g.items.filter(function (o) { return o.broken; }).length });
   });
-  G.closed = true; G.plan = planHeist();
+  cupRefresh(); G.closed = true; G.plan = planHeist();
   save(); onEvent('close', sum);
 }
 
@@ -387,7 +387,7 @@ function finishUse(v, it) {
   var p = slotPos(it, v.slot), coach = R.workers.some(function (w) { return w.k === 'coach' && Math.hypot(w.x - p[0], w.y - p[1]) < 2.8; });
   var dirt = dirtNear(p[0], p[1]), night = R.hour > 18 ? gym().parts.lights * 2 : 0;
   v.mood += 7 + (it.lvl - 1) * 4 + Math.min(12, comfortAt(p[0], p[1])) * 0.7 + (coach ? 5 : 0) + night - Math.min(3, dirt) * 4;
-  v.m.gains += 0.02 * it.lvl; v.done++; addXp(1 + (it.lvl - 1) * 0.5);
+  v.m.gains += 0.02 * it.lvl; v.done++; if (cupIs(v.m) && cupGame(G.cup.w).train.indexOf(it.type) >= 0) cupPrep(1); addXp(1 + (it.lvl - 1) * 0.5);
   if (dirt && Math.random() < 0.4) say(v, 'dirt'); else if (Math.random() < 0.18) say(v, 'good');
   if (Math.random() < 0.26 - gym().parts.floor * 0.06 && gym().dirt.length < 14) {
     var a = pick(around(it)); gym().dirt.push({ id: G.nextId++, x: a[0] + 0.25 + Math.random() * 0.5, y: a[1] + 0.25 + Math.random() * 0.5, k: rnd(3) });
@@ -404,13 +404,14 @@ function finishVisit(v) {
     if (v.mood >= 60) { m.happy = v.mood; g.members.push(m); d.joined.push(m.name); addXp(4); onEvent('joined', v); }
   } else {
     m.happy = m.happy * 0.55 + v.mood * 0.45;
-    if (m.happy < 36) { g.members = g.members.filter(function (o) { return o !== m; }); d.quit.push(m.name); onEvent('quit', v); }
+    if (m.happy < 36 && !cupIs(m)) {      // el que va a la copa no se borra antes
+       g.members = g.members.filter(function (o) { return o !== m; }); d.quit.push(m.name); onEvent('quit', v); }
   }
 }
 function earn(n, x, y) { G.money += n; R.today.income += n; onEvent('coin', { n: n, x: x, y: y }); }
 
 // Dar una mano: el dueño ayuda a alguien. Una vez cada tanto.
-function helpVisitor(v) { if (R.helpCd > 0 || v.helped) return false; R.helpCd = 6; v.helped = true; v.mood += 14; say(v, 'help'); addXp(1); return true; }
+function helpVisitor(v) { if (R.helpCd > 0 || v.helped) return false; R.helpCd = 6; v.helped = true; v.mood += 14; if (cupIs(v.m)) cupPrep(1); say(v, 'help'); addXp(1); return true; }
 
 function step(o, dt, speed) {
   if (!o.path || !o.path.length) return true;
@@ -649,11 +650,13 @@ function awayReport(now) {
 function nextHint() {
   if (VISIT) return { txt: L('Estás de visita. Mirá qué máquinas tiene y a cuánto cobra', 'You\'re visiting. See what machines they have and what they charge') };
   if (R.heist) return { txt: R.heist.phase === 'flee' ? L('¡Se escapan con las manos vacías!', 'They\'re running off empty-handed!') : L('¡Están robando! Tocá a los ladrones para espantarlos', 'Break-in! Tap the thieves to scare them off') };
+  if (cupOn() && cupState() === 'ready') return { txt: L('Ya se jugó la copa del barrio. Mirá cómo le fue a ', 'The Neighborhood Cup is over. See how it went for ') + G.cup.who, tab: 'people' };
   var g = gym(), has = function (k) { return g.items.some(function (i) { return i.type === k; }); };
   var broken = g.items.filter(function (i) { return i.broken; })[0];
   if (broken && !g.staff.fixer) return { txt: L('Se rompió: ', 'Broken: ') + tx(ITEMS[broken.type].name) + L('. Tocá la máquina para arreglarla', '. Tap it to fix it'), item: broken.id };
   if (g.dirt.length >= 3 && !g.staff.cleaner) return { txt: L('Hay mugre. Tocá las manchas para limpiarlas', 'It\'s getting dirty. Tap the spills to clean them') };
   if (!has('mat') && !G.cur) return { txt: L('Marta necesita una colchoneta', 'Marta needs a mat'), tab: 'shop' };
+  if (cupOn() && !G.cup) return { txt: L('El domingo es la copa del barrio. Elegí quién va', 'The Neighborhood Cup is on Sunday. Pick who goes'), tab: 'people' };
   var d = Object.assign({}, g.demand); if (R.today && R.open) Object.keys(R.today.demand).forEach(function (k) { d[k] = (d[k] || 0) + R.today.demand[k]; });
   var top = Object.keys(d).filter(function (k) { return !has(k) && d[k] >= 2; }).sort(function (a, b) { return d[b] - d[a]; })[0];
   if (top) return { txt: L('Te pidieron ', 'People asked for ') + tx(ITEMS[top].name).toLowerCase() + ' (' + d[top] + L(' veces)', ' times)'), tab: 'shop' };
@@ -674,7 +677,7 @@ function save() { if (BG || VISIT) return; G.seen = Date.now(); try { if (typeof
 // ===== Gimnasios de otros jugadores =====
 // Lo que ven los demás: el local y cómo le va. Nada de la cuenta ni de la plata.
 function snapshot() {
-  return JSON.stringify({ v: 1, day: G.day, gyms: G.gyms.map(function (g) { return { hood: g.hood, tier: g.tier, parts: g.parts, alarm: g.alarm, price: g.price, staff: Object.keys(g.staff), n: g.members.length, items: g.items.map(function (i) { return [i.type, i.x, i.y, i.rot, i.lvl]; }) }; }) });
+  return JSON.stringify({ v: 1, day: G.day, gyms: G.gyms.map(function (g) { return { hood: g.hood, tier: g.tier, parts: g.parts, alarm: g.alarm, price: g.price, staff: Object.keys(g.staff), n: g.members.length, cups: G.trophies.filter(function (o) { return o.hood === g.hood; }).map(function (o) { return o.place; }).sort().slice(0, 7), items: g.items.map(function (i) { return [i.type, i.x, i.y, i.rot, i.lvl]; }) }; }) });
 }
 // Los datos los escribió otro: se acepta solo lo que el juego conoce, dentro de sus límites
 function readGuest(doc) {
@@ -684,6 +687,7 @@ function readGuest(doc) {
       var h = g && HOODS.filter(function (q) { return q.id === g.hood; })[0]; if (!h || seen[h.id]) return null; seen[h.id] = 1; var o = blankGym(h); o.tier = int(g.tier, 0, 3); o.alarm = g.alarm === true; o.price = int(g.price, 0, 2); o.count = int(g.n, 0, 999);
       Object.keys(PARTS).forEach(function (k) { o.parts[k] = int(g.parts && g.parts[k], 0, 3); });
       (Array.isArray(g.staff) ? g.staff : []).forEach(function (k) { if (Object.prototype.hasOwnProperty.call(STAFF, k)) o.staff[k] = true; });
+      o.cups = (Array.isArray(g.cups) ? g.cups : []).slice(0, 7).map(function (n) { return int(n, 1, 3); });
       o.raw = (Array.isArray(g.items) ? g.items : []).slice(0, 120).filter(function (i) { return Array.isArray(i) && Object.prototype.hasOwnProperty.call(ITEMS, i[0]); }).map(function (i) { return { type: String(i[0]), x: int(i[1], 0, 20), y: int(i[2], 0, 20), rot: int(i[3], 0, 3), lvl: int(i[4], 1, 3) }; });
       return o;
     }).filter(Boolean);
@@ -695,7 +699,7 @@ var VISIT = null;
 function startVisit(guest, hoodId) {
   var g = guest.gyms.filter(function (o) { return o.hood === hoodId; })[0]; if (VISIT || !g) return false;
   VISIT = { G: G, R: R, RS: RS, dayOn: dayOn, hour: R.hour }; g = JSON.parse(JSON.stringify(g)); g.items = [];
-  G = tills({ v: 1, name: guest.name, level: guest.level, xp: 0, day: 2, nextId: 1, story: [], cur: 0, honkUntil: 0, gyms: [g] }); BG = true; RS = [blankRuntime()]; R = RS[0];
+  G = tills({ v: 1, name: guest.name, level: guest.level, xp: 0, day: 2, nextId: 1, story: [], cur: 0, honkUntil: 0, cup: null, trophies: (g.cups || []).map(function (n) { return { place: n, hood: hoodId }; }), gyms: [g] }); BG = true; RS = [blankRuntime()]; R = RS[0];
   g.raw.forEach(function (i) { if (!whyNot(i.type, i.x, i.y, i.rot)) { g.items.push({ id: G.nextId++, type: i.type, x: i.x, y: i.y, rot: i.rot, lvl: i.lvl, broken: false }); R.grid = null; } });
   for (var n = 0; n < Math.min(g.count, 45); n++) g.members.push(newMember()); syncWorkers(); openDay();
   var h = clamp(VISIT.hour, 9.5, 19); R.arrivals = R.arrivals.filter(function (a) { return a.h > h - 2; }); R.hour = h - 2; while (R.hour < h) stepGym(0.1);
@@ -708,6 +712,7 @@ function migrate(s) {
     if (g.cash === undefined) { g.cash = i === (s.cur || 0) ? s.money || 0 : 0; g.debt = i === (s.cur || 0) ? s.debt || 0 : 0; }      // antes había una sola caja
     g.busy = g.busy || {}; g.log = g.log || []; if (g.auto === undefined) g.auto = true; g.hood = g.hood || 'colegiales'; if (g.price === undefined) g.price = s.price === undefined ? 1 : s.price; g.refer = g.refer || s.refer || 0; g.coming = g.coming || []; g.grace = g.grace || s.grace || 0; g.alarm = !!g.alarm; });
   s.heat = s.heat || 0; s.lastHeist = s.lastHeist || 0; s.plan = s.plan || null; s.loot = s.loot || null;
+  s.cup = s.cup || null; s.cupLast = s.cupLast || null; s.trophies = s.trophies || [];
   s.honkUntil = s.honkUntil || 0; delete s.honk; s.sid = s.sid || newSid(); tills(s);
   delete s.price; delete s.refer; delete s.grace; return s;
 }

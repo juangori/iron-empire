@@ -120,7 +120,7 @@ function intro() {
 function wipe() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
 function begin() {
   playing = true; awayRep = null; if (G.plan && G.plan.hood === hood().id && startHeist()) return night();
-  startDay(); chrome(); resize(); refresh(true); lift(); if (robNews) { var rn = robNews; robNews = null; busy = true; setTimeout(function () { notice(robTitle(rn), robText(rn), rn.stolen ? L('Qué bronca', 'Damn') : L('¡Bien ahí!', 'Nice!')); refresh(true); }, 1000); }
+  startDay(); chrome(); resize(); refresh(true); lift(); if (!robNews && cupOn() && cupState() === 'ready') setTimeout(cupOpen, 1300); if (robNews) { var rn = robNews; robNews = null; busy = true; setTimeout(function () { notice(robTitle(rn), robText(rn), rn.stolen ? L('Qué bronca', 'Damn') : L('¡Bien ahí!', 'Nice!')); refresh(true); }, 1000); }
   if (G.day === 1) setTimeout(function () { bigTitle(G.name); }, 600); }
 function summary(d) {
   var many = d.gyms.length > 1, net = d.income - d.rent - d.wages - d.fixes, li = [], top = Object.keys(d.demand).sort(function (a, b) { return d.demand[b] - d.demand[a]; })[0];
@@ -169,7 +169,7 @@ function chrome() {
   $('snd').onclick = function () { muted = !muted; try { localStorage.setItem('ironEmpireMuted', muted ? '1' : '0'); } catch (e) {} chrome(); };
 }
 function setSpeed(n) { paused = !n; if (n) speed = n; chrome(); }
-function openTab(t) { if (t === 'map') return openMap(); tab = t; closeCard(); cancelPlace(); chrome(); $('panel').hidden = !t; $('hint').style.visibility = t && view.w < 721 ? 'hidden' : ''; if (t) drawPanel(true); }
+function openTab(t) { if (t === 'map') return openMap(); tab = t; cup.pick = false; closeCard(); cancelPlace(); chrome(); $('panel').hidden = !t; $('hint').style.visibility = t && view.w < 721 ? 'hidden' : ''; if (t) drawPanel(true); }
 function closeAll() { closeMap(); openTab(null); $('story').hidden = true; }
 
 function drawPanel(top) {
@@ -191,7 +191,7 @@ function drawPanel(top) {
     if (e) h += '<div class="grow"><small>' + L('Próxima etapa', 'Next stage') + '</small><h3>' + tx(e.next.name) + '</h3><small>' + L('De ', 'From ') + tier().W + '×' + tier().H + L(' a ', ' to ') + e.next.W + '×' + e.next.H + L(' baldosas. Alquiler: ', ' tiles. Rent: ') + money(rentOf(e.next, hood())) + L(' por día. El pase sube de precio.', ' a day. Passes cost more.') + '</small><ul><li class="' + (e.parts.length ? '' : 'ok') + '">' + L('Las 4 mejoras de esta etapa', 'All 4 upgrades of this stage') + ' (' + (4 - e.parts.length) + '/4)</li><li class="' + (e.lvlOk ? 'ok' : '') + '">' + L('Nivel ', 'Level ') + e.next.lvl + '</li><li class="' + (e.moneyOk ? 'ok' : '') + '">' + money(e.next.cost) + '</li>' + (e.debtOk ? '' : '<li>' + L('Saldar la deuda con el dueño', 'Pay off the landlord') + '</li>') + '</ul><button class="btn" data-expand' + (e.ready ? '' : ' disabled') + '>' + L('Agrandar el local', 'Expand the gym') + '</button></div>';
   }
   if (tab === 'people') {
-    h = staffList().map(function (k) { var s = STAFF[k], on = g.staff[k], lock = s.lvl > G.level; return '<div class="row"><canvas data-crew="' + k + '"></canvas><div><b>' + hood().crew[k] + ', ' + tx(s.job).toLowerCase() + '</b><small>' + tx(s.why) + '. ' + money(wage(k)) + L(' por día', ' a day') + '</small></div><button class="btn ' + (on ? 'alt' : '') + '" data-staff="' + k + '"' + (lock ? ' disabled' : '') + '>' + (lock ? L('Nivel ', 'Level ') + s.lvl : on ? L('Despedir', 'Let go') : L('Contratar', 'Hire')) + '</button></div>'; }).join('') +
+    h = cupHtml() + staffList().map(function (k) { var s = STAFF[k], on = g.staff[k], lock = s.lvl > G.level; return '<div class="row"><canvas data-crew="' + k + '"></canvas><div><b>' + hood().crew[k] + ', ' + tx(s.job).toLowerCase() + '</b><small>' + tx(s.why) + '. ' + money(wage(k)) + L(' por día', ' a day') + '</small></div><button class="btn ' + (on ? 'alt' : '') + '" data-staff="' + k + '"' + (lock ? ' disabled' : '') + '>' + (lock ? L('Nivel ', 'Level ') + s.lvl : on ? L('Despedir', 'Let go') : L('Contratar', 'Hire')) + '</button></div>'; }).join('') +
       '<h3>' + L('Socios: ', 'Members: ') + g.members.length + '</h3>' + g.members.slice().sort(function (a, b) { return a.happy - b.happy; }).slice(0, 40).map(function (m) { return '<div class="row"><canvas data-m="' + m.id + '"></canvas><div><b>' + esc(m.name) + '</b><small>' + who(m) + '. ' + m.visits + L(' visitas', ' visits') + '</small>' + bar(m.happy) + '</div></div>'; }).join('');
   }
   if (tab === 'cash') {
@@ -202,8 +202,8 @@ function drawPanel(top) {
   $('panel').innerHTML = '<header><h2>' + tabs()[tab] + '</h2><button class="x" aria-label="' + L('Cerrar', 'Close') + '">×</button></header><div class="body">' + h + '</div>';
   var P0 = $('panel'), on = function (s, f) { P0.querySelectorAll('[data-' + s + ']').forEach(function (b) { b.onclick = function () { f(b.dataset[s]); }; }); };
   P0.querySelector('.x').onclick = function () { openTab(null); }; P0.querySelector('.body').scrollTop = y;
-  P0.querySelectorAll('canvas').forEach(function (c) { if (c.dataset.i) thumb(c, c.dataset.i, Math.min(3, g.tier + 1)); else if (c.dataset.crew) face(c, c.dataset.crew, true); else { var m = g.members.filter(function (x) { return x.id === +c.dataset.m; })[0]; if (m) face(c, m); } });
-  on('buy', function (k) { place({ type: k }); }); on('part', function (k) { if (buyPart(k)) { if (view.w < 721) openTab(null); refresh(true); } }); on('alarm', function () { if (buyAlarm()) { if (view.w < 721) openTab(null); refresh(true); } }); on('staff', function (k) { toggleStaff(k); SND.put(); drawPanel(); }); on('price', function (i) { gym().price = +i; save(); SND.put(); drawPanel(); }); on('expand', doExpand);
+  P0.querySelectorAll('canvas').forEach(function (c) { if (c.dataset.cupface !== undefined) cupFace(c); else if (c.dataset.i) thumb(c, c.dataset.i, Math.min(3, g.tier + 1)); else if (c.dataset.crew) face(c, c.dataset.crew, true); else { var m = g.members.filter(function (x) { return x.id === +c.dataset.m; })[0]; if (m) face(c, m); } });
+  on('buy', function (k) { place({ type: k }); }); on('part', function (k) { if (buyPart(k)) { if (view.w < 721) openTab(null); refresh(true); } }); on('alarm', function () { if (buyAlarm()) { if (view.w < 721) openTab(null); refresh(true); } }); on('staff', function (k) { toggleStaff(k); SND.put(); drawPanel(); }); on('price', function (i) { gym().price = +i; save(); SND.put(); drawPanel(); }); on('expand', doExpand); on('cup', cupClick);
   sig = panelSig();
 }
 function who(m) { return tx(m.kind ? KINDS[m.kind].tag : GOALS[m.goal].name); }
@@ -211,7 +211,7 @@ function bar(v) { return '<i class="bar ' + (v >= 62 ? 'good' : v < 42 ? 'bad' :
 function panelSig() {
   var g = gym(), m = G.money; if (tab === 'shop') return G.level + Object.keys(ITEMS).map(function (k) { return +(m >= ITEMS[k].cost); }).join('') + g.items.length;
   if (tab === 'place') return G.level + Object.keys(PARTS).map(function (k) { return g.parts[k] + '' + +(m >= (partCost(k) || 0)); }).join('') + JSON.stringify(expandInfo()) + G.heat + g.alarm + (m >= alarmCost());
-  if (tab === 'people') return G.level + '|' + g.members.length + '|' + G.heat; return tab + m;
+  if (tab === 'people') return G.level + '|' + g.members.length + '|' + G.heat + cupSig(); return tab + m;
 }
 
 // ===== Tarjeta de lo que tocás =====
@@ -276,7 +276,7 @@ function wire() {
     if (touches[e.pointerId] && ids.length === 2) { var o = touches[ids[0] == e.pointerId ? ids[1] : ids[0]], was = touches[e.pointerId], a = Math.hypot(was[0] - o[0], was[1] - o[1]), b = Math.hypot(e.clientX - o[0], e.clientY - o[1]); touches[e.pointerId] = [e.clientX, e.clientY]; if (a) zoom(b / a); if (down) down.moved = true; return; }
     if (touches[e.pointerId]) touches[e.pointerId] = [e.clientX, e.clientY];
     if (ghost && (!down || down.touch)) { aim(e.clientX, e.clientY); return; }
-    if (!down) { var h = pickAt(e.clientX, e.clientY); s.style.cursor = h ? 'pointer' : ''; return; }
+    if (!down) { var h = pickAt(e.clientX, e.clientY) || (!R.heist && posterAt(e.clientX, e.clientY)); s.style.cursor = h ? 'pointer' : ''; return; }
     if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 7) down.moved = true;
     if (down.moved) { view.px = clamp(down.px + e.clientX - down.x, -view.w * 0.6, view.w * 0.6); view.py = clamp(down.py + e.clientY - down.y, -view.h * 0.6, view.h * 0.6); fit(); closeCard(); }
   });
@@ -285,7 +285,7 @@ function wire() {
     if (R.heist) { if (thiefAt(e.clientX, e.clientY)) shout(); return; }
     if (ghost) { if (!d.touch) { aim(e.clientX, e.clientY); confirmPlace(); } return; }
     if (tab && view.w < 721) { openTab(null); return; }
-    var p = pickAt(e.clientX, e.clientY); if (!p) return closeCard(); if (p.dirt) { closeCard(); cleanDirt(p.dirt); return refresh(true); }
+    var p = pickAt(e.clientX, e.clientY); if (!p && posterAt(e.clientX, e.clientY)) return openTab('people'); if (!p) return closeCard(); if (p.dirt) { closeCard(); cleanDirt(p.dirt); return refresh(true); }
     if (p.item && p.item.broken && repairItem(p.item)) { closeCard(); floatText(money(-repairCost(p.item)), p.item.x + 2, p.item.y + 1.6, '#ffb3a8'); return refresh(true); }
     openCard(p, e.clientX, e.clientY);
   };
@@ -300,7 +300,7 @@ function wire() {
     if (k === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); setSpeed(paused ? speed : 0); } if ('123'.indexOf(k) >= 0) setSpeed(+k);
   });
   $('hint').onclick = function () { if (VISIT) return; var h = nextHint(); if (h.tab) openTab(h.tab); };
-  addEventListener('resize', function () { closeCard(); resize(); if (city.on) sizeMap(); });
+  addEventListener('resize', function () { closeCard(); resize(); if (city.on) sizeMap(); if (cup.on) cupSize(); });
 }
 function zoom(f) { view.zoom = clamp(view.zoom * f, 0.7, 2.6); fit(); closeCard(); }
 
@@ -312,6 +312,7 @@ function refresh(force) {
   var h = nextHint().txt; if (h !== lastHint) { lastHint = h; $('hint').textContent = h; $('hint').classList.remove('new'); void $('hint').offsetWidth; $('hint').classList.add('new'); }
   if (tab && (force || panelSig() !== sig)) drawPanel();
   var e = expandInfo(), b = $('dock').querySelector('[data-t=place]'); if (b) { var dot = b.querySelector('.dot'), want = e && e.ready; if (want && !dot) b.insertAdjacentHTML('beforeend', '<i class="dot"></i>'); if (!want && dot) dot.remove(); }
+  b = $('dock').querySelector('[data-t=people]'); if (b) { dot = b.querySelector('.dot'); want = cupOn() && cupState() === 'ready'; if (want && !dot) b.insertAdjacentHTML('beforeend', '<i class="dot"></i>'); if (!want && dot) dot.remove(); }
   b = $('dock').querySelector('[data-t=map]'); if (b) { dot = b.querySelector('.dot'); want = G.gyms.some(function (_, i) { return needsYou(i); }); if (want && !dot) b.insertAdjacentHTML('beforeend', '<i class="dot"></i>'); if (!want && dot) dot.remove(); }
   if (city.on) drawCityUI();
 }
@@ -322,7 +323,7 @@ function frame(now) {
     if (!busy && !paused && !ghost) for (var i = 0; i < (R.heist ? 1 : speed); i++) tick(dt);
     if (VISIT) { $('money').textContent = money(passPrice()); $('money').className = ''; } else shown += (G.money - shown) * Math.min(1, dt * 9); if (Math.abs(G.money - shown) < 1) shown = G.money; if (!VISIT) { $('money').textContent = money(shown); $('money').className = G.money < 1500 ? 'low' : ''; }
     if ((acc += dt) > 0.4) { acc = 0; refresh(); }
-    if (city.on) drawMap(dt); else render(paused ? 0 : dt);
+    if (cup.on) drawCup(dt); else if (city.on) drawMap(dt); else render(paused ? 0 : dt);
   }
 }
 

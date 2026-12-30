@@ -52,7 +52,7 @@ function drawPaper() {
 function miniWidth() { return clamp(Math.min(city.w * 0.2, city.h * 0.25), 74, 168); }
 function drawMini(c, i, x, y) {
   at(i, function () {
-    var t = tier(), g = gym(), w = miniWidth() * (0.84 + g.tier * 0.09), s = w / ((t.W + t.H) * TW / 2), ctr = P(t.W / 2, t.H / 2, 0.5), key = [g.tier, g.alarm, g.parts.sign, g.parts.walls, g.parts.floor, G.level, G.name, w].join('|'), k = city.rooms[g.hood];
+    var t = tier(), g = gym(), w = miniWidth() * (0.84 + g.tier * 0.09), s = w / ((t.W + t.H) * TW / 2), ctr = P(t.W / 2, t.H / 2, 0.5), key = [g.tier, g.alarm, g.parts.sign, g.parts.walls, g.parts.floor, G.level, G.name, cupWallKey(), w].join('|'), k = city.rooms[g.hood];
     if (!k || k.key !== key) {
       k = city.rooms[g.hood] = { key: key, c: document.createElement('canvas') }; k.c.width = k.c.height = Math.ceil(w * 1.6 * city.dpr); var q = k.c.getContext('2d'); q.scale(city.dpr * s, city.dpr * s); q.translate(w * 0.8 / s - ctr[0], w * 0.8 / s - ctr[1]);
       flat(q, -0.4, -0.4, t.W + 1.5, t.H + 1.5, 'rgba(40,50,60,.28)', -0.25); box(q, -0.6, -0.6, -0.2, t.W + 1.2, t.H + 1.2, 0, BLOCK[g.hood].walk); drawRoom(q, t, g);

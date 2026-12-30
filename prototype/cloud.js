@@ -62,7 +62,7 @@ function cloudPush(force, was) {
     var b = db.batch(), at = firebase.firestore.FieldValue.serverTimestamp(), shop = G.name + G.level + snapshot(), seen = G.seen; marks((c ? [c.seen] : []).concat(seen));
     b.set(mine, { data: JSON.stringify(G), seen: seen, updatedAt: at });
     if (shop !== cloud.shop) b.set(db.collection('barrioGyms').doc(uid), { name: G.name.slice(0, 16), level: G.level, data: snapshot(), updatedAt: at });
-    return b.commit().then(function () { cloud.shop = shop; if (cloud.uid === uid) marks([seen]); });
+    return b.commit().then(function () { cloud.shop = shop; if (cloud.uid === uid) marks([seen]); cupSend(false); });
   }).then(function () { cloud.sending = false; }, function (e) { cloud.sending = false; if (e && e.code === 'permission-denied') cloudFail(e); });      // sin internet: se intenta en la próxima
 }
 onSave = function () { if (playing) cloudPush(false); };

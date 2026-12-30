@@ -4,7 +4,7 @@
 // "encargada" hace lo mismo pero deja encargada: tiene que sostenerse y crecer sola, con su propia caja.
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const dir = path.join(__dirname, '..', 'prototype');
-const src = ['data.js', 'game.js'].map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
+const src = ['data.js', 'game.js', 'cup.js'].map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
 const bot = `
 function placeAny(type) { var t = tier(); for (var r = 0; r < 2; r++) for (var y = 0; y < t.H; y++) for (var x = 0; x < t.W; x++) if (!whyNot(type, x, y, r)) return buyItem(type, x, y, r); return null; }
 function act() {

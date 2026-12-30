@@ -177,6 +177,8 @@ function skeleton(pose, at, d, t) {
     case 'mop': stand(hip, 0.06); J.l[2] = w(0.22 + a * 0.06, -0.05, 0.72); J.r[2] = w(0.2 + a * 0.06, 0.07, 0.58); J.stick = [w(0.14, 0, 1.05), w(0.36 + a * 0.16, 0, 0.04)]; break;
     case 'fix': stand(0.34, 0.12); J.L[1] = w(0.18, -0.1, 0.3); J.R[1] = w(0.18, 0.1, 0.3); J.l[2] = w(0.3, -0.06, 0.55 + a * 0.05); J.r[2] = w(0.32, 0.08, 0.6 - a * 0.08); break;
     case 'cheer': stand(hip); J.l[1] = w(0.06, -0.24, 0.92); J.l[2] = w(0.1 + a * 0.08, -0.1, 1.0); J.r[1] = w(0.06, 0.24, 0.92); J.r[2] = w(0.1 - a * 0.08, 0.1, 1.0); break;
+    case 'jump': stand(hip + Math.abs(a) * 0.22); [J.L, J.R].forEach(function (q) { q[1][2] += Math.abs(a) * 0.1; q[2][2] += Math.abs(a) * 0.2; }); J.l[1] = w(0, -0.27, J.neck[2] + 0.12); J.l[2] = w(0.04, -0.24, J.neck[2] + 0.4); J.r[1] = w(0, 0.27, J.neck[2] + 0.12); J.r[2] = w(0.04, 0.24, J.neck[2] + 0.4); break;
+    case 'tired': stand(0.46, 0.24); J.neck[2] = 0.78 + Math.sin(t * 0.5) * 0.015; J.head = w(0.38, 0, J.neck[2] + 0.12); J.l = [w(0.22, -0.17, J.neck[2] - 0.02), w(0.2, -0.21, 0.5), w(0.1, -0.13, 0.3)]; J.r = [w(0.22, 0.17, J.neck[2] - 0.02), w(0.2, 0.21, 0.5), w(0.1, 0.13, 0.3)]; break;
     default: stand(hip + Math.sin(t * 0.3) * 0.008);
   }
   return J;
@@ -199,6 +201,7 @@ function drawPerson(c, J, k, lift) {
   leg(legs[0], 0.82); arm(arms[0], 0.82); leg(legs[1], 1);
   var h = M(J.hip), n = M(J.neck); c.lineCap = 'round'; c.strokeStyle = k.pants; c.lineWidth = 10.5 * (0.8 + big * 0.2); c.beginPath(); c.moveTo(h[0], h[1]); c.lineTo(h[0] + (n[0] - h[0]) * 0.1, h[1] + (n[1] - h[1]) * 0.1); c.stroke();
   c.strokeStyle = k.cloth; c.lineWidth = 11.5 * big; c.beginPath(); c.moveTo(h[0] + (n[0] - h[0]) * 0.28, h[1] + (n[1] - h[1]) * 0.28); c.lineTo(h[0] + (n[0] - h[0]) * 0.86, h[1] + (n[1] - h[1]) * 0.86); c.stroke();
+  if (k.bib) { var bx = h[0] + (n[0] - h[0]) * 0.55, by = h[1] + (n[1] - h[1]) * 0.55; c.fillStyle = '#fff'; c.fillRect(bx - 5.5, by - 4.5, 11, 9); c.fillStyle = '#c8372d'; c.font = '900 8px Chivo, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(k.bib, bx, by + 0.5); }      // número de la copa
   // cabeza
   var q = M(J.head), r = 7.4, fx1 = (J.d[0] - J.d[1]) * 0.7, fy = (J.d[0] + J.d[1]) * 0.7, hc = HAIR[k.hairC];
   if (k.hair === 3) { c.fillStyle = hc; c.beginPath(); c.ellipse(q[0] - fx1 * 3, q[1] + 3, r * 0.95, r * 1.15, 0, 0, 7); c.fill(); }
@@ -216,7 +219,7 @@ function drawPerson(c, J, k, lift) {
   if (J.bar) { rod(c, [ends[0][0], ends[0][1], ends[0][2] + up], [ends[1][0], ends[1][1], ends[1][2] + up], 2.6, '#d5dade'); if (J.bar[2]) disc(c, ends[1][0], ends[1][1], ends[1][2] + up, J.bar[2], ax, 0.1, k.plate || '#3a3f4b'); }
   if (J.stick) { rod(c, J.stick[0], J.stick[1], 2.4, '#8a5a34'); var m = M(J.stick[1]); c.fillStyle = '#eef1f2'; c.beginPath(); c.ellipse(m[0], m[1], 6, 3, 0, 0, 7); c.fill(); }
 }
-function kit(m) { return { skin: m.look.skin, hair: m.look.hair, hairC: m.look.hairC, size: m.look.size, gains: m.gains, cloth: SHIRT[m.look.shirt], pants: SHORT[m.look.shorts], long: m.look.long, sleeve: m.look.sleeve }; }
+function kit(m) { return { bib: m.bib || (cupIs(m) ? 10 + m.id % 90 : 0), skin: m.look.skin, hair: m.look.hair, hairC: m.look.hairC, size: m.look.size, gains: m.gains, cloth: SHIRT[m.look.shirt], pants: SHORT[m.look.shorts], long: m.look.long, sleeve: m.look.sleeve }; }
 const CREW = {
   cleaner: { skin: 1, hair: 2, hairC: 4, size: 0.4, cloth: STAFF.cleaner.color, pants: '#4b5563' },
   coach: { skin: 2, hair: 0, hairC: 0, size: 1.1, cloth: STAFF.coach.color, pants: '#22303c' },
@@ -369,6 +372,7 @@ function drawRoom(c, t, g) {
   wallPlane(c, 'back', t.W, h, function (c, w, z) { wallArt(c, w, z, 'back', g); paintedSign(c, w, z, g.parts.sign); });
   wallPlane(c, 'left', t.H, h, function (c, w, z) { wallArt(c, w, z, 'left', g); });
   if (g.alarm) wallPlane(c, 'left', t.H, h, function (c, w, z) { var x = w - 46, y = z * 0.2; rect(c, x - 3, y - 3, 38, 50, '#7d8a90'); rect(c, x, y, 32, 44, '#f7f7f5'); c.fillStyle = '#c8372d'; c.beginPath(); c.arc(x + 16, y + 14, 9, 0, 7); c.fill(); rect(c, x + 6, y + 30, 20, 3, '#2b2f3a'); rect(c, x + 6, y + 36, 20, 3, '#2b2f3a'); });
+  cupWall(c, t);
   // un banderín por cada nivel que subiste
   wallPlane(c, 'back', t.W, h, function (c, w, z) { var n = Math.min(G.level, Math.floor(w / 34)); c.strokeStyle = '#6b6258'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, 5); c.lineTo(w, 5); c.stroke(); for (var i = 0; i < n; i++) { c.fillStyle = ['#c8372d', '#f2b91d', '#3f7fc4', '#17b2a4'][i % 4]; c.beginPath(); c.moveTo(6 + i * 34, 5); c.lineTo(32 + i * 34, 5); c.lineTo(19 + i * 34, 27); c.fill(); } });
   var s = c.createLinearGradient(0, P(0, 0)[1], 0, P(0, 0)[1] + 40); s.addColorStop(0, 'rgba(20,24,40,.22)'); s.addColorStop(1, 'rgba(20,24,40,0)');
@@ -451,7 +455,7 @@ function render(dt) {
   layer('city', [g.hood, g.tier, h > 18.7, !!out0, lang].join(), function (c) { drawCity(c, t, h); });
   drawRide(t, dt);
   wash(street, 1);
-  layer('room', [g.hood, !!out0, g.alarm, g.tier, g.parts.floor, g.parts.walls, g.parts.sign, G.level, h > 18.7, G.name].join(), function (c) { drawRoom(c, t, g); });
+  layer('room', [g.hood, !!out0, g.alarm, g.tier, g.parts.floor, g.parts.walls, g.parts.sign, G.level, h > 18.7, G.name, cupWallKey()].join(), function (c) { drawRoom(c, t, g); });
   if (g.parts.sign === 3) wallPlane(cx, 'back', t.W, t.wall, function (c, w, z) { var sw = Math.min(w - 60, 520) + 14, n = 22; for (i = 0; i < n; i++) { c.fillStyle = (i + Math.floor(clock * 4)) % 3 ? '#ffe9a8' : '#fffef2'; [19, 26 + Math.min(104, z * 0.42) + 7].forEach(function (y) { c.beginPath(); c.arc((w - sw) / 2 + i * sw / (n - 1), y, 5, 0, 7); c.fill(); }); } });
   // sol por la ventana
   if (h < 17) { cx.globalAlpha = 0.16 * clamp(1 - Math.abs(h - 11) / 7, 0, 1); for (i = 0; i <= g.tier; i++) { var y0 = t.H - 0.7 - i * 2.1, k = (h - 8) * 0.12; if (y0 > 1.4) poly(cx, [P(0.6, y0 + k), P(0.6, y0 - 1.2 + k), P(2.6, y0 - 1.5 + k), P(2.6, y0 - 0.2 + k)], '#fff3b0'); } cx.globalAlpha = 1; }
@@ -570,5 +574,5 @@ function thumb(el, type, lvl) {
 }
 function face(el, m, isCrew) {
   var r = Math.min(2, window.devicePixelRatio || 1), w = el.clientWidth || 48, h = el.clientHeight || 48, c = el.getContext('2d'); el.width = w * r; el.height = h * r; var s = h / 46 * r;
-  c.setTransform(s * 1.5, 0, 0, s * 1.5, w * r / 2, h * r * 1.28); drawPerson(c, skeleton('stand', [0, 0], [0.707, 0.707], 0), isCrew ? crewKit(m) : kit(m));
+  c.setTransform(s * 1.5, 0, 0, s * 1.5, w * r / 2, h * r * 1.86); drawPerson(c, skeleton('stand', [0, 0], [0.707, 0.707], 0), isCrew ? crewKit(m) : kit(m));
 }
