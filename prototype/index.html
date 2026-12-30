@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Iron Empire: gimnasio de barrio</title>
+<meta name="description" content="Manejá un gimnasio de barrio visto desde arriba: máquinas, gente, sucursales y vecinos. Prototipo de Iron Empire.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bahiana&family=Chivo:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div id="stage"><canvas id="scene"></canvas></div>
+
+<header id="hud">
+  <div class="plate who">
+    <span id="lvl" class="lvl">1</span>
+    <div><b id="gymName"></b><small id="stageName"></small><i class="bar"><i id="xp"></i></i></div>
+  </div>
+  <div class="plate cash"><b id="money"></b><small id="when"></small></div>
+  <div class="plate speed" role="group" id="speed"></div>
+</header>
+
+<button id="hint" class="hint"></button>
+<nav id="dock"></nav>
+<aside id="panel" hidden></aside>
+<div id="card" hidden></div>
+<div id="placebar" hidden></div>
+<div id="visitbar" hidden></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="title" aria-hidden="true"></div>
+<div id="story" hidden></div>
+<section id="city" hidden><div id="mapbox"><canvas id="map"></canvas><div id="pins"></div></div><aside id="sheet"></aside></section>
+<section id="shutter"><div class="slats"></div><div id="shutterBody"></div></section>
+<div id="account" hidden></div>
+
+<script src="data.js?v=1"></script>
+<script src="game.js?v=1"></script>
+<script src="render.js?v=1"></script>
+<script src="map.js?v=1"></script>
+<script src="cloud.js?v=1"></script>
+<script src="ui.js?v=1"></script>
+</body>
+</html>
