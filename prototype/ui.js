@@ -50,6 +50,9 @@ onEvent = function (e, d) {
   if (e === 'siren') { SND.siren(); toast(L('¡Sonó la alarma!', 'The alarm went off!')); }
   if (e === 'alarm') { SND.level(); bigTitle(L('Reja y alarma', 'Bars and alarm')); }
   if (e === 'heist') { if (d.stolen) SND.bad(); else { SND.level(); confetti(); } setTimeout(function () { notice(robTitle(d), robText(d), L('Abrir el día ', 'Open day ') + (G.day + 1), function () { document.body.classList.remove('night'); begin(); }); }, d.stolen ? 500 : 1100); }
+  if (e === 'flyers' && !busy) toast(FLYERS[gym().hood] + L(' sale a repartir. Vos también podés: tocá a los que pasan', ' is handing out flyers. You can too: tap people walking by'), '', 5500);
+  if (e === 'flyer') { d.came ? SND.coin() : SND.put(); if (d.came) floatText(L('¡Entra!', 'Coming in!'), d.x, d.y); }
+  if (e === 'mate') { SND.clean(); toast(L('Le convidaste un mate. Por un rato no reparte', 'You shared some mate. No flyers from them for a while')); }
   if (e === 'honk') ride.x = -7;         // que el 60 pase enseguida y se note
   if (e === 'coin') { floatText('+' + money(d.n), d.x, d.y); SND.coin(); }
   if (e === 'built') { drops[d.id] = 0; SND.put(); }
@@ -119,8 +122,8 @@ function intro() {
 }
 function wipe() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
 function begin() {
-  playing = true; awayRep = null; if (G.plan && G.plan.hood === hood().id && startHeist()) return night();
-  startDay(); chrome(); resize(); refresh(true); lift(); if (!robNews && cupOn() && cupState() === 'ready') setTimeout(cupOpen, 1300); if (robNews) { var rn = robNews; robNews = null; busy = true; setTimeout(function () { notice(robTitle(rn), robText(rn), rn.stolen ? L('Qué bronca', 'Damn') : L('¡Bien ahí!', 'Nice!')); refresh(true); }, 1000); }
+  playing = true; awayRep = null; cloudFetch(900000); var won = streetOn() && gym().won; gym().won = false; if (G.plan && G.plan.hood === hood().id && startHeist()) return night();
+  startDay(); chrome(); resize(); refresh(true); lift(); if (won) setTimeout(function () { if (busy || city.on) return; confetti(); SND.level(); bigTitle(L('El barrio es tuyo', 'The neighborhood is yours')); }, 900); if (!robNews && cupOn() && cupState() === 'ready') setTimeout(cupOpen, 1300); if (robNews) { var rn = robNews; robNews = null; busy = true; setTimeout(function () { notice(robTitle(rn), robText(rn), rn.stolen ? L('Qué bronca', 'Damn') : L('¡Bien ahí!', 'Nice!')); refresh(true); }, 1000); }
   if (G.day === 1) setTimeout(function () { bigTitle(G.name); }, 600); }
 function summary(d) {
   var many = d.gyms.length > 1, net = d.income - d.rent - d.wages - d.fixes, li = [], top = Object.keys(d.demand).sort(function (a, b) { return d.demand[b] - d.demand[a]; })[0];
@@ -129,6 +132,7 @@ function summary(d) {
   if (d.joined.length) li.push(L('Se anotaron: ', 'Joined: ') + names(d.joined));
   if (d.quit.length && !many) li.push(L('No vuelven: ', 'Not coming back: ') + names(d.quit));
   if (many) d.gyms.forEach(function (g) { var w = []; if (g.did.length && g.i !== G.cur) w.push(g.did.slice(0, 2).map(function (o) { return logText(o).toLowerCase(); }).join(', ')); if (g.debt) w.push(L('debe ', 'owes ') + money(g.debt)); if (g.quit) w.push(g.quit > 1 ? L('se fueron ', '') + g.quit + L(' socios', ' members left') : L('se fue 1 socio', '1 member left')); if (g.broken) w.push(g.broken > 1 ? g.broken + L(' máquinas rotas', ' broken machines') : L('1 máquina rota', '1 broken machine')); if (w.length) li.push('<b>' + tx(hoodById(g.hood).name) + ':</b> ' + w.join(', ')); });
+  d.gyms.forEach(function (g) { if (g.street) { if (g.street.won) G.gyms[g.i].won = true; if (!many || g.i === G.cur || g.street.won || g.street.lost) li = li.concat(streetNews(g.street, hoodById(g.hood), many)); } });
   if (top) li.push(L('Lo más pedido: ', 'Most requested: ') + tx(ITEMS[top].name).toLowerCase());
   if (d.debt && !many) li.push('<span class="neg">' + L('Le debés al dueño ', 'You owe the landlord ') + money(d.debt) + L('. Se descuenta mañana.', '. It comes out of tomorrow.') + '</span>');
   if (!d.rent) li.push(G.day === 1 ? L('Hoy el dueño no te cobró. Mañana sí.', 'No rent today. Tomorrow there is.') : L('Por la mudanza, hoy no pagaste alquiler.', 'No rent on moving day.'));
@@ -259,6 +263,7 @@ function thiefAt(x, y) { return R.heist.th.some(function (o) { var p = toScreen(
 function pickAt(x, y) {
   if (VISIT) return null;
   if (R.heist) return thiefAt(x, y);
+  var st = streetAt(x, y); if (st) return st;
   var best = null, bd = 26, g = gym();
   R.vis.forEach(function (v) { if (v.st === 'out') return; var p = toScreen(v.x, v.y, 0.75), d = Math.hypot(p[0] - x, (p[1] - y) * 0.7); if (d < bd) { bd = d; best = { v: v }; } });
   var br = g.items.filter(function (i) { if (!i.broken) return false; var s = size(i), p = toScreen(i.x + s.w / 2, i.y + s.h / 2, 1.9); return Math.hypot(p[0] - x, p[1] - y) < 26; })[0]; if (br) return { item: br };
@@ -276,7 +281,7 @@ function wire() {
     if (touches[e.pointerId] && ids.length === 2) { var o = touches[ids[0] == e.pointerId ? ids[1] : ids[0]], was = touches[e.pointerId], a = Math.hypot(was[0] - o[0], was[1] - o[1]), b = Math.hypot(e.clientX - o[0], e.clientY - o[1]); touches[e.pointerId] = [e.clientX, e.clientY]; if (a) zoom(b / a); if (down) down.moved = true; return; }
     if (touches[e.pointerId]) touches[e.pointerId] = [e.clientX, e.clientY];
     if (ghost && (!down || down.touch)) { aim(e.clientX, e.clientY); return; }
-    if (!down) { var h = pickAt(e.clientX, e.clientY) || (!R.heist && posterAt(e.clientX, e.clientY)); s.style.cursor = h ? 'pointer' : ''; return; }
+    if (!down) { var h = pickAt(e.clientX, e.clientY) || (!R.heist && (posterAt(e.clientX, e.clientY) || bannerAt(e.clientX, e.clientY))); s.style.cursor = h ? 'pointer' : ''; return; }
     if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 7) down.moved = true;
     if (down.moved) { view.px = clamp(down.px + e.clientX - down.x, -view.w * 0.6, view.w * 0.6); view.py = clamp(down.py + e.clientY - down.y, -view.h * 0.6, view.h * 0.6); fit(); closeCard(); }
   });
@@ -285,7 +290,7 @@ function wire() {
     if (R.heist) { if (thiefAt(e.clientX, e.clientY)) shout(); return; }
     if (ghost) { if (!d.touch) { aim(e.clientX, e.clientY); confirmPlace(); } return; }
     if (tab && view.w < 721) { openTab(null); return; }
-    var p = pickAt(e.clientX, e.clientY); if (!p && posterAt(e.clientX, e.clientY)) return openTab('people'); if (!p) return closeCard(); if (p.dirt) { closeCard(); cleanDirt(p.dirt); return refresh(true); }
+    var p = pickAt(e.clientX, e.clientY); if (!p && posterAt(e.clientX, e.clientY)) return openTab('people'); if (!p && bannerAt(e.clientX, e.clientY)) return openTab('map'); if (!p) return closeCard(); if (p.walk || p.rival) { closeCard(); p.walk ? handFlyer(p.walk) : mateRival(); return refresh(true); } if (p.dirt) { closeCard(); cleanDirt(p.dirt); return refresh(true); }
     if (p.item && p.item.broken && repairItem(p.item)) { closeCard(); floatText(money(-repairCost(p.item)), p.item.x + 2, p.item.y + 1.6, '#ffb3a8'); return refresh(true); }
     openCard(p, e.clientX, e.clientY);
   };

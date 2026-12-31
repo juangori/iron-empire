@@ -66,10 +66,10 @@ function cloudPush(force, was) {
   }).then(function () { cloud.sending = false; }, function (e) { cloud.sending = false; if (e && e.code === 'permission-denied') cloudFail(e); });      // sin internet: se intenta en la próxima
 }
 onSave = function () { if (playing) cloudPush(false); };
-function cloudFetch() {
-  if (cloud.state !== 'in' || Date.now() - cloud.fetched < 180000) return; cloud.fetched = Date.now();
+function cloudFetch(gap) {      // gap: cada cuánto como mucho
+  if (cloud.state !== 'in' || Date.now() - cloud.fetched < (gap || 180000)) return; cloud.fetched = Date.now();
   firebase.firestore().collection('barrioGyms').orderBy('updatedAt', 'desc').limit(40).get().then(function (q) {
-    var l = []; q.forEach(function (d) { var v = d.data(), o = readGuest({ uid: d.id, name: v.name, level: v.level, data: v.data }); if (o) l.push(o); }); cloud.others = l; if (city.on) drawCityUI();
+    var l = []; q.forEach(function (d) { var v = d.data(), o = readGuest({ uid: d.id, name: v.name, level: v.level, data: v.data, at: v.updatedAt && v.updatedAt.toMillis ? v.updatedAt.toMillis() : v.updatedAt }); if (o) l.push(o); }); cloud.others = l; nearSet(l); if (city.on) drawCityUI();
   }).catch(cloudFail);
 }
 

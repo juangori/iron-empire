@@ -1,7 +1,7 @@
 // Robos del prototipo: qué tan seguido pasan y cuánto cuesta frenarlos.  node tools/sim_prototype_heist.js
 const fs = require('fs'), vm = require('vm'), path = require('path'), dir = path.join(__dirname, '..', 'prototype');
 const c = vm.createContext({ console, Math, JSON });
-vm.runInContext(['data.js', 'game.js', 'cup.js'].map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n') + `
+vm.runInContext(['data.js', 'game.js', 'cup.js', 'barrio.js'].map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n') + `
 function setup(tier, alarm, guard) {
   newGame('T'); G.level = 9; G.money = 1e6; G.day = 10; G.heat = 2; gym().tier = tier; R.grid = null; gym().alarm = alarm; if (guard) toggleStaff('guard');
   [['bag', 4, 3, 0], ['bike', 6, 0, 0], ['bike', 6, 2, 0], ['mat', 4, 5, 0]].forEach(function (a) { addItem(a[0], a[1], a[2], a[3]); });

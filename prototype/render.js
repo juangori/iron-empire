@@ -179,6 +179,8 @@ function skeleton(pose, at, d, t) {
     case 'cheer': stand(hip); J.l[1] = w(0.06, -0.24, 0.92); J.l[2] = w(0.1 + a * 0.08, -0.1, 1.0); J.r[1] = w(0.06, 0.24, 0.92); J.r[2] = w(0.1 - a * 0.08, 0.1, 1.0); break;
     case 'jump': stand(hip + Math.abs(a) * 0.22); [J.L, J.R].forEach(function (q) { q[1][2] += Math.abs(a) * 0.1; q[2][2] += Math.abs(a) * 0.2; }); J.l[1] = w(0, -0.27, J.neck[2] + 0.12); J.l[2] = w(0.04, -0.24, J.neck[2] + 0.4); J.r[1] = w(0, 0.27, J.neck[2] + 0.12); J.r[2] = w(0.04, 0.24, J.neck[2] + 0.4); break;
     case 'tired': stand(0.46, 0.24); J.neck[2] = 0.78 + Math.sin(t * 0.5) * 0.015; J.head = w(0.38, 0, J.neck[2] + 0.12); J.l = [w(0.22, -0.17, J.neck[2] - 0.02), w(0.2, -0.21, 0.5), w(0.1, -0.13, 0.3)]; J.r = [w(0.22, 0.17, J.neck[2] - 0.02), w(0.2, 0.21, 0.5), w(0.1, 0.13, 0.3)]; break;
+    case 'offer': stand(hip); J.r[1] = w(0.14, 0.2, 0.78); J.r[2] = w(0.3 + a * 0.05, 0.14, 0.86 + a * 0.03); J.l[1] = w(0.08, -0.22, 0.72); J.l[2] = w(0.18, -0.08, 0.7); break;
+    case 'mate': stand(hip); up = Math.max(0, Math.sin(t * 0.35)); J.r[1] = w(0.12, 0.2, 0.76); J.r[2] = w(0.2 - up * 0.06, 0.08, 0.82 + up * 0.22); J.mate = J.r[2]; break;
     default: stand(hip + Math.sin(t * 0.3) * 0.008);
   }
   return J;
@@ -215,6 +217,8 @@ function drawPerson(c, J, k, lift) {
   }
   if (fy > -0.15) { c.fillStyle = '#22242c'; [-2.3, 2.3].forEach(function (o) { c.beginPath(); c.arc(q[0] + fx1 * 3.4 + o, q[1] + 1.6, 1.05, 0, 7); c.fill(); }); }
   arm(arms[1], 1);
+  if (k.paper) { var pp = M(J.r[2]); c.save(); c.translate(pp[0], pp[1]); c.rotate(-0.25); c.fillStyle = '#fffdf6'; c.fillRect(-5, -11, 10, 13); c.fillStyle = k.paper; c.fillRect(-3.8, -9.8, 7.6, 10.6); c.restore(); }      // un volante en la mano
+  if (J.mate) { var mt = M(J.mate); c.fillStyle = '#6d4a2c'; c.beginPath(); c.arc(mt[0], mt[1] - 2, 4.4, 0, 7); c.fill(); c.strokeStyle = '#c9ced4'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(mt[0], mt[1] - 4); c.lineTo(mt[0] + 3, mt[1] - 12); c.stroke(); }
   if (J.bells) J.bells.forEach(function (p) { [-0.08, 0.08].forEach(function (o) { disc(c, p[0] + J.d[0] * o, p[1] + J.d[1] * o, p[2] + up, 0.09, Math.abs(J.d[0]) > 0.5 ? 'x' : 'y', 0.05, k.plate || '#3a3f4b'); }); });
   if (J.bar) { rod(c, [ends[0][0], ends[0][1], ends[0][2] + up], [ends[1][0], ends[1][1], ends[1][2] + up], 2.6, '#d5dade'); if (J.bar[2]) disc(c, ends[1][0], ends[1][1], ends[1][2] + up, J.bar[2], ax, 0.1, k.plate || '#3a3f4b'); }
   if (J.stick) { rod(c, J.stick[0], J.stick[1], 2.4, '#8a5a34'); var m = M(J.stick[1]); c.fillStyle = '#eef1f2'; c.beginPath(); c.ellipse(m[0], m[1], 6, 3, 0, 0, 7); c.fill(); }
@@ -460,6 +464,7 @@ function render(dt) {
   // sol por la ventana
   if (h < 17) { cx.globalAlpha = 0.16 * clamp(1 - Math.abs(h - 11) / 7, 0, 1); for (i = 0; i <= g.tier; i++) { var y0 = t.H - 0.7 - i * 2.1, k = (h - 8) * 0.12; if (y0 > 1.4) poly(cx, [P(0.6, y0 + k), P(0.6, y0 - 1.2 + k), P(2.6, y0 - 1.5 + k), P(2.6, y0 - 0.2 + k)], '#fff3b0'); } cx.globalAlpha = 1; }
 
+  drawLitter(t);
   g.dirt.forEach(function (d) {
     var p = P(d.x, d.y), hot = selected && selected.dirt === d;
     if (d.k === 0) { cx.fillStyle = 'rgba(70,130,190,.5)'; cx.beginPath(); cx.ellipse(p[0], p[1], 13, 6, 0, 0, 7); cx.ellipse(p[0] + 10, p[1] + 4, 6, 3, 0, 0, 7); cx.fill(); cx.fillStyle = 'rgba(255,255,255,.55)'; cx.beginPath(); cx.ellipse(p[0] - 4, p[1] - 1.5, 4, 1.5, 0, 0, 7); cx.fill(); }
@@ -474,8 +479,10 @@ function render(dt) {
   var all = [], people = R.vis.filter(function (v) { return v.st !== 'use'; }), inside = function (o) { return o.y < t.H && o.x < t.W; };
   g.items.forEach(function (it) { if (ghost && ghost.move === it) return; shadowOf(cx, it); var s = size(it), z = drop(it); all.push({ b: [it.x + 0.05, it.y + 0.05, 0, it.x + s.w - 0.05, it.y + s.h - 0.05, 2], f: function () { if (z) { cx.save(); cx.translate(0, -z); } drawItem(cx, it, R.vis.filter(function (v) { return v.st === 'use' && v.item === it.id; }), clock); if (z) cx.restore(); if (it.broken) smoke(it); } }); });
   var addP = function (o, k, pose, sp) { blob(cx, o.x, o.y, 0.2); (inside(o) ? all : out).push({ b: [o.x - 0.12, o.y - 0.12, 0, o.x + 0.12, o.y + 0.12, 1.3], f: function () { drawPerson(cx, skeleton(pose, [o.x, o.y], o.dir, sp), k); } }); }, out = [];
-  people.forEach(function (v) { var w = v.st === 'queue'; addP(v, kit(v.m), w ? 'wait' : 'walk', w ? clock * 3 + v.id : v.ph); });
+  people.forEach(function (v) { var w = v.st === 'queue'; addP(v, v.paper ? paperKit(kit(v.m), v.paper) : kit(v.m), w ? 'wait' : 'walk', w ? clock * 3 + v.id : v.ph); });
   R.workers.forEach(function (w) { addP(w, crewKit(w.k), w.path ? 'walk' : w.job ? (w.k === 'cleaner' || (w.k === 'manager' && !w.job.type) ? 'mop' : 'fix') : w.k === 'coach' ? 'cheer' : w.k === 'guard' && !w.asleep ? 'wait' : 'stand', w.path ? w.ph : w.k === 'guard' ? clock : clock * 6); });
+  if (!R.heist) drawWalkers(addP);
+  addBanner(out, t);
   if (R.heist) {
     R.heist.th.forEach(function (o, n) { addP(o, THIEVES[n], R.heist.phase === 'work' ? 'fix' : 'walk', R.heist.phase === 'work' ? clock * 7 + n : o.ph); });
     if (R.heist.carry) { var ci = R.heist.carry, cs = size(ci), c0 = R.heist.th[0], c1 = R.heist.th[1], mx = (c0.x + c1.x) / 2, my = (c0.y + c1.y) / 2, fake = Object.assign({}, ci, { x: mx - cs.w / 2, y: my - cs.h / 2 }); (inside({ x: mx, y: my }) ? all : out).push({ b: [mx - 0.1, my - 0.1, 0.7, mx + 0.1, my + 0.1, 1.6], f: function () { cx.save(); cx.translate(0, -26 + Math.sin(c0.ph) * 1.5); drawItem(cx, fake, [], 0); cx.restore(); } }); }
@@ -487,7 +494,7 @@ function render(dt) {
 
   wash(out0 === 'candle' ? street : rgb, out0 === 'candle' || out0 === 'night' ? 0.85 : 0.42);
   if (R.heist) nightFx(); if (out0 === 'candle') candles(t); else if (out0 === 'night') { /* a oscuras */ } else if (h > 17) glow(t, g, clamp((h - 17) / 3, 0, 1));
-  honkBubble(t);
+  honkBubble(t); if (!R.heist) streetBubbles();
   if (R.heist) R.heist.th.concat(R.workers).forEach(function (v) { if (v.say) bubble(v); });
   R.vis.forEach(function (v) { if (v.say) bubble(v); else if (v.st === 'queue' && v.t > 3) ring(v); });
   drawFx(dt);

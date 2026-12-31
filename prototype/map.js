@@ -79,7 +79,7 @@ function drawMap(dt) {
   order.forEach(function (h) { othersIn(h.id).slice(0, 6).forEach(function (o, n) { otherPin(c, h, n, o); }); });
   order.forEach(function (h) {
     var p = M([h.x, h.y]), i = owned(h.id); if (h.id === city.sel) { c.fillStyle = 'rgba(242,185,29,.55)'; c.strokeStyle = '#c8372d'; c.lineWidth = 3; c.beginPath(); c.ellipse(p[0], p[1] + 8, miniWidth() * 0.62, miniWidth() * 0.38, 0, 0, 7); c.fill(); c.stroke(); }
-    if (i < 0) forRent(c, h, p[0], p[1]); else { drawMini(c, i, p[0], p[1]); if (needsYou(i)) { var q = miniWidth() * 0.42; c.fillStyle = '#c8372d'; c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.arc(p[0] + q, p[1] - q * 0.8 + Math.sin(city.t * 5) * 2, 11, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#fff'; c.font = '900 15px Chivo, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('!', p[0] + q, p[1] - q * 0.8 + 1 + Math.sin(city.t * 5) * 2); } }
+    if (i < 0) forRent(c, h, p[0], p[1]); else { drawMini(c, i, p[0], p[1]); mapBanner(c, i, p[0], p[1] - miniWidth() * 0.55); if (needsYou(i)) { var q = miniWidth() * 0.42; c.fillStyle = '#c8372d'; c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.arc(p[0] + q, p[1] - q * 0.8 + Math.sin(city.t * 5) * 2, 11, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#fff'; c.font = '900 15px Chivo, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('!', p[0] + q, p[1] - q * 0.8 + 1 + Math.sin(city.t * 5) * 2); } }
   });
   if (G.day <= G.honkUntil && Math.hypot(b[0] - home[0], b[1] - home[1]) < city.w * 0.14) label(c, L('¡Piii!', 'Honk!'), [b[0], b[1] - 17, 0], '22px Bahiana, Chivo, sans-serif', '#c8372d', '#fff');
 }
@@ -98,19 +98,19 @@ function live(root, k, v) { root.querySelectorAll('[data-live="' + k + '"]').for
 function drawCityUI() {
   var P0 = $('pins'), S = $('sheet'), sig = HOODS.map(function (h) { return owned(h.id); }).join() + city.sel + lang + G.level;
   if (city.pins !== sig) {
-    city.pins = sig; P0.innerHTML = HOODS.map(function (h) { return '<button class="pin' + (owned(h.id) >= 0 ? ' mine' : '') + (city.sel === h.id ? ' on' : '') + '" data-h="' + h.id + '" style="left:' + h.x + '%;top:' + h.y + '%"><span><b>' + tx(h.name) + '</b><small data-live="' + h.id + '"></small></span></button>'; }).join('');
+    city.pins = sig; P0.innerHTML = HOODS.map(function (h) { return '<button class="pin' + (owned(h.id) >= 0 ? ' mine' : '') + (city.sel === h.id ? ' on' : '') + '" data-h="' + h.id + '" style="left:' + h.x + '%;top:' + h.y + '%"><span><b>' + tx(h.name) + '</b><small data-live="' + h.id + '"></small><i class="strip" data-strip="' + h.id + '"></i></span></button>'; }).join('');
     P0.querySelectorAll('button').forEach(function (b) { b.onclick = function () { if (city.sel === b.dataset.h && owned(city.sel) >= 0) return enterGym(owned(city.sel)); city.sel = b.dataset.h; drawCityUI(); }; });
   }
-  HOODS.forEach(function (h) { var i = owned(h.id); live(P0, h.id, i < 0 ? (G.level < h.lvl ? L('Nivel ', 'Level ') + h.lvl : money(h.cost)) : gymInfo(i).inside + L(' entrenando', ' training')); });
+  HOODS.forEach(function (h) { var i = owned(h.id); live(P0, h.id, i < 0 ? (G.level < h.lvl ? L('Nivel ', 'Level ') + h.lvl : money(h.cost)) : gymInfo(i).inside + L(' entrenando', ' training')); if (i >= 0 && streetOn()) { var e = P0.querySelector('[data-strip="' + h.id + '"]'), s = at(i, function () { return shareStrip(hoodRank()); }); if (e && e.dataset.s !== s) { e.dataset.s = s; e.innerHTML = s; } } });
   // ficha
   var h = hoodById(city.sel), i = owned(h.id), why = i < 0 ? hoodWhy(h) : null, f = i < 0 ? null : gymInfo(i), g = G.gyms[i], row = function (a, k) { return '<dt>' + a + '</dt><dd data-live="' + k + '"></dd>'; };
   var near = othersIn(h.id), offer = g && i !== G.cur ? cashOffer(i) : null, fresh = g ? g.log[0] : null;
-  var crew = g ? Object.keys(g.staff).map(function (k) { return h.crew[k]; }) : [], k2 = [h.id, i, G.cur, why, crew.join(), f && f.broken, f && f.dirt >= 5, lang, G.heat, g && g.alarm, g && g.auto, fresh && fresh.d + fresh.k + fresh.x, near.length, cloud.state].join('|');
+  var crew = g ? Object.keys(g.staff).map(function (k) { return h.crew[k]; }) : [], k2 = [h.id, i, G.cur, why, crew.join(), f && f.broken, f && f.dirt >= 5, lang, G.heat, g && g.alarm, g && g.auto, fresh && fresh.d + fresh.k + fresh.x, near.length, cloud.state, barrioKey(i)].join('|');
   if (city.sheet !== k2) {
     city.sheet = k2; var warn = [];
     if (f) { if (f.broken) warn.push(f.broken > 1 ? f.broken + L(' máquinas rotas', ' broken machines') : L('Una máquina rota', 'One broken machine')); if (f.dirt >= 5) warn.push(L('Está sucio', 'It\'s dirty')); if (i !== G.cur && !g.staff.manager) warn.push(L('Sin encargada, nadie lo cuida cuando no estás', 'With no manager, nobody looks after it while you\'re away')); }
     S.innerHTML = '<header><h2>' + tx(h.name) + '</h2><button class="x" aria-label="' + L('Volver al gimnasio', 'Back to the gym') + '">×</button></header><div class="in"><p>' + tx(h.about) + '</p>' +
-      (f ? '<dl>' + row(L('Entrenando ahora', 'Training now'), 'in') + row(L('En la caja', 'In the till'), 'till') + row(L('Entró hoy', 'Taken in today'), 'cash') + row(L('Socios', 'Members'), 'mem') + (g.last ? row(L('Ayer quedó', 'Yesterday\'s net'), 'last') : '') + '</dl><small class="crew">' + (crew.length ? L('Trabajan: ', 'Staff: ') + crew.join(', ') : L('No trabaja nadie más que vos', 'Nobody works here but you')) + (G.heat ? '. ' + (g.alarm ? L('Tiene alarma', 'Has an alarm') : L('Sin alarma', 'No alarm')) : '') + '</small>' + warn.map(function (w) { return '<span class="warn">' + w + '</span>'; }).join('') +
+      (f ? '<dl>' + row(L('Entrenando ahora', 'Training now'), 'in') + row(L('En la caja', 'In the till'), 'till') + row(L('Entró hoy', 'Taken in today'), 'cash') + row(L('Socios', 'Members'), 'mem') + (g.last ? row(L('Ayer quedó', 'Yesterday\'s net'), 'last') : '') + '</dl><small class="crew">' + (crew.length ? L('Trabajan: ', 'Staff: ') + crew.join(', ') : L('No trabaja nadie más que vos', 'Nobody works here but you')) + (G.heat ? '. ' + (g.alarm ? L('Tiene alarma', 'Has an alarm') : L('Sin alarma', 'No alarm')) : '') + '</small>' + warn.map(function (w) { return '<span class="warn">' + w + '</span>'; }).join('') + barrioHtml(i) +
         (i !== G.cur && g.staff.manager ? '<div class="boss"><label><input type="checkbox" data-auto' + (g.auto ? ' checked' : '') + '> ' + h.crew.manager + L(' compra y mejora', ' buys and improves') + '</label>' + g.log.slice(0, 3).map(function (o) { return '<small>' + L('Día ', 'Day ') + o.d + '. ' + logText(o) + '</small>'; }).join('') + (g.log.length ? '' : '<small>' + L('Usa solo la plata de esta caja', 'Only uses this till\'s money') + '</small>') + '</div>' : '') +
         (offer ? '<div class="two"><button class="btn alt" data-cash="send"></button><button class="btn alt" data-cash="bring"></button></div>' : '') +
         '<button class="btn big" data-c="go">' + (i === G.cur ? L('Volver al gimnasio', 'Back to the gym') : L('Entrar', 'Go in')) + '</button>' + (i > 0 ? '<button class="link" data-c="sell">' + L('Cerrar esta sucursal', 'Close this branch') + '</button>' : '')
@@ -119,6 +119,7 @@ function drawCityUI() {
     S.querySelectorAll('[data-cash]').forEach(function (b) { b.onclick = function () { if (moveCash(i, +b.dataset.n)) { SND.coin(); refresh(true); drawCityUI(); } }; });
     var au = S.querySelector('[data-auto]'); if (au) au.onchange = function () { g.auto = au.checked; save(); };
     S.querySelectorAll('[data-visit]').forEach(function (b) { b.onclick = function () { goVisit(near[+b.dataset.visit], h.id); }; });
+    var fl = S.querySelector('[data-fly]'); if (fl) fl.onclick = function () { barrioClick(i); };
     var lg = S.querySelector('[data-login]'); if (lg) lg.onclick = function () { openAccount(); };
     S.querySelectorAll('[data-c]').forEach(function (b) { b.onclick = function () {
       if (b.dataset.c === 'go') return enterGym(i); if (b.dataset.c === 'open') return doOpen(h);
@@ -127,6 +128,7 @@ function drawCityUI() {
     }; });
   }
   if (offer) S.querySelectorAll('[data-cash]').forEach(function (b) { var k = b.dataset.cash, n = offer[k], t = (k === 'send' ? L('Mandar ', 'Send ') : L('Traer ', 'Bring ')) + money(n); if (b.textContent !== t) b.textContent = t; b.disabled = !n; b.dataset.n = k === 'send' ? n : -n; });      // sin rehacer la ficha: el botón no se mueve bajo el dedo
+  if (f) barrioLive(S, i);
   if (f) { live(S, 'in', String(f.inside)); live(S, 'cash', money(f.income)); live(S, 'till', money(f.cash) + (g.debt ? L(' (debe ', ' (owes ') + money(g.debt) + ')' : '')); live(S, 'mem', String(f.members)); if (g.last) live(S, 'last', (g.last.net < 0 ? '' : '+') + money(g.last.net)); }
   else { live(S, 'place', TIERS[h.tier].W + '×' + TIERS[h.tier].H + L(' baldosas', ' tiles')); live(S, 'pass', money(PRICES[1].pay * TIERS[h.tier].mult * h.pay)); live(S, 'rent', money(rentOf(TIERS[h.tier], h))); live(S, 'seed', money(seedCash(h))); }
 }

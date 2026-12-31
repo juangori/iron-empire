@@ -39,7 +39,7 @@ function newMember(goal, kind) {
   return m;
 }
 
-function blankGym(h) { var p = h.tier ? 1 : 0; return { hood: h.id, tier: h.tier, parts: { sign: p, walls: p, lights: p, floor: p }, items: [], dirt: [], staff: {}, members: [], demand: {}, price: 1, refer: 0, coming: [], grace: 0, last: null, alarm: false, cash: 0, debt: 0, auto: true, busy: {}, log: [] }; }
+function blankGym(h) { var p = h.tier ? 1 : 0; return { hood: h.id, tier: h.tier, parts: { sign: p, walls: p, lights: p, floor: p }, items: [], dirt: [], staff: {}, members: [], demand: {}, price: 1, refer: 0, coming: [], grace: 0, last: null, alarm: false, cash: 0, debt: 0, auto: true, busy: {}, log: [], fly: 0, flyDay: 0, flyAt: 0, share: null, lead: null, lost: 0 }; }
 // Cada gimnasio tiene su propia caja: G.money y G.debt son siempre los del gimnasio donde estás parado
 function tills(s) {
   ['money', 'debt'].forEach(function (k) { var c = k === 'money' ? 'cash' : 'debt'; delete s[k]; Object.defineProperty(s, k, { configurable: true, enumerable: false, get: function () { return s.gyms[s.cur][c]; }, set: function (v) { s.gyms[s.cur][c] = v; } }); });
@@ -49,7 +49,7 @@ function newSid() { return Date.now().toString(36) + Math.random().toString(36).
 function newGame(name) {
   R = null; RS = [];
   G = {
-    v: 1, sid: newSid(), name: name, level: 1, xp: 0, day: 0, nextId: 1, story: [], cur: 0, honkUntil: 0, closed: true, heat: 0, lastHeist: 0, plan: null, loot: null, cup: null, cupLast: null, trophies: [],
+    v: 1, sid: newSid(), name: name, level: 1, xp: 0, day: 0, nextId: 1, story: [], cur: 0, honkUntil: 0, closed: true, heat: 0, lastHeist: 0, plan: null, loot: null, cup: null, cupLast: null, trophies: [], near: {},
     gyms: [blankGym(HOODS[0])]
   };
   tills(G); G.money = 7000;
@@ -62,7 +62,7 @@ function resetRuntime() {
   dayOn = false; RS = G.gyms.map(blankRuntime); R = RS[G.cur];
   eachGym(syncWorkers);
 }
-function blankRuntime() { return { hour: OPEN, open: false, done: false, vis: [], workers: [], arrivals: [], today: null, story: null, helpCd: 0, grid: null, dark: null, heist: null }; }
+function blankRuntime() { return { hour: OPEN, open: false, done: false, vis: [], workers: [], arrivals: [], today: null, story: null, helpCd: 0, grid: null, dark: null, heist: null, walk: [], walkT: 1, fly: null, rival: null, papers: [] }; }
 
 // ===== Grilla =====
 function size(it) { var d = ITEMS[it.type]; return it.rot % 2 ? { w: d.h, h: d.w } : { w: d.w, h: d.h }; }
@@ -165,7 +165,7 @@ function expandInfo() {
 }
 function expandGym() {
   var e = expandInfo(); if (!e || !e.ready) return false;
-  spend(e.next.cost); R.vis = []; gym().tier++; gym().grace = G.day; R.grid = null; syncWorkers(); save(); return true;
+  spend(e.next.cost); R.vis = []; R.walk = []; R.fly = R.rival = null; gym().tier++; gym().grace = G.day; R.grid = null; syncWorkers(); save(); return true;
 }
 
 function wage(k) { return Math.round(STAFF[k].wage * tier().mult); }
@@ -228,6 +228,7 @@ function managerMove() {
   var e = expandInfo(), net = g.last ? g.last.net : 0;
   if (e && e.ready && free >= e.next.cost) { expandGym(); return done('grow', g.tier, e.next.cost); }
   var saving = e && !e.parts.length && e.lvlOk && net > 0 && e.next.cost - free < net * 6;       // ya casi se muda: junta plata
+  if (streetOn() && !leads(g) && (g.fly || 0) < 25 && !flyWhy() && free >= flyCost() * 4) { startFlyers(); return done('fly', '', flyCost()); }
   // 1. lo que la gente pide y lo que tiene cola
   var has = function (k) { return g.items.filter(function (i) { return i.type === k; }).length; }, used = g.items.reduce(function (s, i) { return s + ITEMS[i.type].w * ITEMS[i.type].h; }, 0), room = t.W * t.H * 0.42;
   var today = R.today ? R.today.demand : {}, list = Object.keys(ITEMS).filter(function (k) { return ITEMS[k].lvl <= G.level && used + ITEMS[k].w * ITEMS[k].h <= room; }).map(function (k) {
@@ -249,7 +250,7 @@ function managerMove() {
 }
 function logText(o) {
   var low = function (v) { return tx(v).toLowerCase(); }, m = ' (' + money(o.c) + ')';
-  return { buy: function () { return L('Compró: ', 'Bought: ') + low(ITEMS[o.x].name) + m; }, up: function () { return L('Cambió por ', 'Upgraded to ') + low(ITEM_LEVELS[o.x[1] - 1]) + ': ' + low(ITEMS[o.x[0]].name) + m; }, part: function () { return tx(PARTS[o.x[0]].name) + ': ' + low(PARTS[o.x[0]].steps[o.x[1]]) + m; },
+  return { fly: function () { return L('Mandó a repartir volantes', 'Sent out flyers') + m; }, buy: function () { return L('Compró: ', 'Bought: ') + low(ITEMS[o.x].name) + m; }, up: function () { return L('Cambió por ', 'Upgraded to ') + low(ITEM_LEVELS[o.x[1] - 1]) + ': ' + low(ITEMS[o.x[0]].name) + m; }, part: function () { return tx(PARTS[o.x[0]].name) + ': ' + low(PARTS[o.x[0]].steps[o.x[1]]) + m; },
     staff: function () { return L('Contrató: ', 'Hired: ') + low(STAFF[o.x].job); }, alarm: function () { return L('Puso reja y alarma', 'Fitted bars and an alarm') + m; }, grow: function () { return L('Se mudaron: ', 'Moved up to: ') + low(TIERS[o.x].name) + m; } }[o.k]();
 }
 function gymInfo(i) {
@@ -291,11 +292,11 @@ function openDay() {
   R.hour = OPEN; R.open = true; R.done = false; R.vis = []; R.story = null; R.dark = null;
   R.today = { income: 0, invest: 0, fixes: 0, visits: 0, happy: 0, joined: [], quit: [], demand: {}, rent: 0, wages: 0 };
   var list = gym().members.filter(function (m) { return cupIs(m) || Math.random() < 0.82; }).map(function (m) { return { h: peakHour(), m: m }; });
-  var guests = Math.floor((1.2 + g.refer + g.parts.sign * 0.9 + g.tier * 0.8) * P.crowd * hood().crowd + Math.random());
+  var guests = Math.floor((1.2 + g.refer + g.parts.sign * 0.9 + g.tier * 0.8) * P.crowd * hood().crowd * crowdOf(g) + Math.random());
   g.refer = 0; g.coming.forEach(function (k) { list.push({ h: peakHour(), m: newMember(null, k), isNew: true }); }); g.coming = [];
   for (var i = 0; i < guests; i++) list.push({ h: peakHour(), m: newMember(), isNew: true });
   if (G.day === 1) list.slice(0, 5).forEach(function (a, i) { a.h = 8.05 + i * 0.55; });   // que el primer minuto ya haya gente
-  R.arrivals = list.sort(function (a, b) { return a.h - b.h; });
+  R.arrivals = list.sort(function (a, b) { return a.h - b.h; }); streetOpen();
 }
 function closeDay() {
   dayOn = false;
@@ -310,7 +311,7 @@ function closeDay() {
     g.last = { net: d.income - d.rent - d.wages - d.fixes, visits: d.visits, happy: d.happy, joined: d.joined.length, quit: d.quit.length };
     var due = d.rent + d.wages + G.debt;                          // cada local paga lo suyo, con su caja
     G.debt = Math.max(0, due - G.money); G.money = Math.max(0, G.money - due); sum.debt += G.debt;
-    sum.gyms.push({ i: i, debt: G.debt, did: g.log.filter(function (o) { return o.d === G.day; }), hood: g.hood, net: g.last.net, quit: d.quit.length, broken: g.items.filter(function (o) { return o.broken; }).length });
+    sum.gyms.push({ i: i, street: streetClose(), debt: G.debt, did: g.log.filter(function (o) { return o.d === G.day; }), hood: g.hood, net: g.last.net, quit: d.quit.length, broken: g.items.filter(function (o) { return o.broken; }).length });
   });
   cupRefresh(); G.closed = true; G.plan = planHeist();
   save(); onEvent('close', sum);
@@ -322,7 +323,7 @@ function spawn(a) {
   R.vis.push({
     id: m.id, m: m, isNew: !!a.isNew, x: left ? -4 : t.W + 1.3, y: left ? t.H + 1.1 : -4, st: 'enter', dir: [1, 0], ph: Math.random() * 6,
     path: left ? [[DOOR_X + 0.5, t.H + 1.1], [DOOR_X + 0.5, t.H - 0.5]] : [[t.W + 1.3, t.H + 1.1], [DOOR_X + 0.5, t.H + 1.1], [DOOR_X + 0.5, t.H - 0.5]],
-    plan: plan, mood: 58 + PRICES[gym().price].mood + hood().mood + gym().parts.walls * 4, done: 0, t: 0, item: null, slot: 0
+    plan: plan, mood: 58 + PRICES[gym().price].mood + hood().mood + gym().parts.walls * 4 + (leads(gym()) ? 4 : 0), done: 0, t: 0, item: null, slot: 0
   });
 }
 function itemById(id) { return gym().items.filter(function (i) { return i.id === id; })[0]; }
@@ -436,6 +437,7 @@ function stepGym(dt) {
   if (!R.open) return;
   R.hour += dt / HOUR_SECS; R.helpCd = Math.max(0, R.helpCd - dt);
   while (R.arrivals.length && R.arrivals[0].h <= R.hour) spawn(R.arrivals.shift());
+  stepStreet(dt);
 
   R.vis.slice().forEach(function (v) {
     if (v.say && (v.say.t -= dt) <= 0) v.say = null;
@@ -636,6 +638,7 @@ function awayReport(now) {
   var h = G.seen ? (now - G.seen) / 3600000 : 0; if (!(h >= AWAY.min) || !G.day) return null;
   var hours = Math.min(h, AWAY.cap), rep = { hours: h, capped: h > AWAY.cap, total: 0, gyms: [], idle: [], robbed: null, debt: 0 };
   G.gyms.forEach(function (g) {
+    g.fly = (g.fly || 0) * Math.pow(0.5, h / 24);      // los volantes se van despegando
     if (!g.staff.manager || !g.last) { rep.idle.push(g.hood); return; }
     var n = Math.max(0, Math.round(g.last.net * hours / 10) * 10); rep.total += n;
     var pay = Math.min(g.debt, n), i = G.gyms.indexOf(g), did = []; g.debt -= pay; g.cash += n - pay; rep.debt += pay;
@@ -652,10 +655,13 @@ function nextHint() {
   if (R.heist) return { txt: R.heist.phase === 'flee' ? L('¡Se escapan con las manos vacías!', 'They\'re running off empty-handed!') : L('¡Están robando! Tocá a los ladrones para espantarlos', 'Break-in! Tap the thieves to scare them off') };
   if (cupOn() && cupState() === 'ready') return { txt: L('Ya se jugó la copa del barrio. Mirá cómo le fue a ', 'The Neighborhood Cup is over. See how it went for ') + G.cup.who, tab: 'people' };
   var g = gym(), has = function (k) { return g.items.some(function (i) { return i.type === k; }); };
+  if (R.fly && R.fly.on && R.fly.hand) return { txt: (R.fly.hand > 1 ? L('Te quedan ', 'You have ') + R.fly.hand + L(' volantes', ' flyers left') : L('Te queda 1 volante', 'You have 1 flyer left')) + L('. Tocá a la gente que pasa por la vereda', '. Tap the people walking by') };
   var broken = g.items.filter(function (i) { return i.broken; })[0];
   if (broken && !g.staff.fixer) return { txt: L('Se rompió: ', 'Broken: ') + tx(ITEMS[broken.type].name) + L('. Tocá la máquina para arreglarla', '. Tap it to fix it'), item: broken.id };
   if (g.dirt.length >= 3 && !g.staff.cleaner) return { txt: L('Hay mugre. Tocá las manchas para limpiarlas', 'It\'s getting dirty. Tap the spills to clean them') };
   if (!has('mat') && !G.cur) return { txt: L('Marta necesita una colchoneta', 'Marta needs a mat'), tab: 'shop' };
+  if (streetOn() && !G.gyms.some(function (o) { return o.flyDay; }) && !flyWhy()) return { txt: L('Otros gimnasios te disputan el barrio. Salí a volantear', 'Other gyms want your neighborhood. Hand out flyers'), tab: 'map' };
+  if (streetOn() && g.lost === G.day && !flyWhy()) return { txt: g.lead.name + L(' te ganó el barrio. Volanteá para recuperarlo', ' took the neighborhood. Hand out flyers to win it back'), tab: 'map' };
   if (cupOn() && !G.cup) return { txt: L('El domingo es la copa del barrio. Elegí quién va', 'The Neighborhood Cup is on Sunday. Pick who goes'), tab: 'people' };
   var d = Object.assign({}, g.demand); if (R.today && R.open) Object.keys(R.today.demand).forEach(function (k) { d[k] = (d[k] || 0) + R.today.demand[k]; });
   var top = Object.keys(d).filter(function (k) { return !has(k) && d[k] >= 2; }).sort(function (a, b) { return d[b] - d[a]; })[0];
@@ -677,21 +683,21 @@ function save() { if (BG || VISIT) return; G.seen = Date.now(); try { if (typeof
 // ===== Gimnasios de otros jugadores =====
 // Lo que ven los demás: el local y cómo le va. Nada de la cuenta ni de la plata.
 function snapshot() {
-  return JSON.stringify({ v: 1, day: G.day, gyms: G.gyms.map(function (g) { return { hood: g.hood, tier: g.tier, parts: g.parts, alarm: g.alarm, price: g.price, staff: Object.keys(g.staff), n: g.members.length, cups: G.trophies.filter(function (o) { return o.hood === g.hood; }).map(function (o) { return o.place; }).sort().slice(0, 7), items: g.items.map(function (i) { return [i.type, i.x, i.y, i.rot, i.lvl]; }) }; }) });
+  return JSON.stringify({ v: 1, day: G.day, gyms: G.gyms.map(function (g) { return { hood: g.hood, tier: g.tier, parts: g.parts, alarm: g.alarm, price: g.price, fly: Math.round(g.fly || 0), staff: Object.keys(g.staff), n: g.members.length, cups: G.trophies.filter(function (o) { return o.hood === g.hood; }).map(function (o) { return o.place; }).sort().slice(0, 7), items: g.items.map(function (i) { return [i.type, i.x, i.y, i.rot, i.lvl]; }) }; }) });
 }
 // Los datos los escribió otro: se acepta solo lo que el juego conoce, dentro de sus límites
 function readGuest(doc) {
   try {
     var int = function (v, a, b) { return typeof v === 'number' && isFinite(v) ? clamp(Math.floor(v), a, b) : a; }, s = JSON.parse(doc.data), seen = {}; if (!s || s.v !== 1 || !Array.isArray(s.gyms)) return null;
     var gyms = s.gyms.slice(0, HOODS.length).map(function (g) {
-      var h = g && HOODS.filter(function (q) { return q.id === g.hood; })[0]; if (!h || seen[h.id]) return null; seen[h.id] = 1; var o = blankGym(h); o.tier = int(g.tier, 0, 3); o.alarm = g.alarm === true; o.price = int(g.price, 0, 2); o.count = int(g.n, 0, 999);
+      var h = g && HOODS.filter(function (q) { return q.id === g.hood; })[0]; if (!h || seen[h.id]) return null; seen[h.id] = 1; var o = blankGym(h); o.tier = int(g.tier, 0, 3); o.alarm = g.alarm === true; o.price = int(g.price, 0, 2); o.count = int(g.n, 0, 999); o.fly = int(g.fly, 0, 60);
       Object.keys(PARTS).forEach(function (k) { o.parts[k] = int(g.parts && g.parts[k], 0, 3); });
       (Array.isArray(g.staff) ? g.staff : []).forEach(function (k) { if (Object.prototype.hasOwnProperty.call(STAFF, k)) o.staff[k] = true; });
       o.cups = (Array.isArray(g.cups) ? g.cups : []).slice(0, 7).map(function (n) { return int(n, 1, 3); });
       o.raw = (Array.isArray(g.items) ? g.items : []).slice(0, 120).filter(function (i) { return Array.isArray(i) && Object.prototype.hasOwnProperty.call(ITEMS, i[0]); }).map(function (i) { return { type: String(i[0]), x: int(i[1], 0, 20), y: int(i[2], 0, 20), rot: int(i[3], 0, 3), lvl: int(i[4], 1, 3) }; });
       return o;
     }).filter(Boolean);
-    return gyms.length ? { uid: String(doc.uid || ''), name: String(doc.name || '').slice(0, 16) || 'Gym', level: int(doc.level, 1, 99), gyms: gyms } : null;
+    return gyms.length ? { uid: String(doc.uid || ''), name: String(doc.name || '').slice(0, 16) || 'Gym', level: int(doc.level, 1, 99), at: +doc.at || 0, gyms: gyms } : null;
   } catch (e) { return null; }
 }
 var VISIT = null;
@@ -713,6 +719,7 @@ function migrate(s) {
     g.busy = g.busy || {}; g.log = g.log || []; if (g.auto === undefined) g.auto = true; g.hood = g.hood || 'colegiales'; if (g.price === undefined) g.price = s.price === undefined ? 1 : s.price; g.refer = g.refer || s.refer || 0; g.coming = g.coming || []; g.grace = g.grace || s.grace || 0; g.alarm = !!g.alarm; });
   s.heat = s.heat || 0; s.lastHeist = s.lastHeist || 0; s.plan = s.plan || null; s.loot = s.loot || null;
   s.cup = s.cup || null; s.cupLast = s.cupLast || null; s.trophies = s.trophies || [];
+  s.near = s.near || {}; s.gyms.forEach(function (g) { g.fly = g.fly || 0; g.flyDay = g.flyDay || 0; g.lead = g.lead || null; });
   s.honkUntil = s.honkUntil || 0; delete s.honk; s.sid = s.sid || newSid(); tills(s);
   delete s.price; delete s.refer; delete s.grace; return s;
 }
